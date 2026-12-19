@@ -24,8 +24,8 @@ export function Navbar({ user }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Link
-            href={user ? (user.role === "teacher" ? "/teacher" : "/student") : "/"}
-            className="flex items-center gap-2 font-semibold tracking-tight text-base"
+            href="/"
+            className="flex items-center gap-2 font-semibold tracking-tight text-base cursor-pointer hover:opacity-80 transition-opacity"
           >
             <span className="inline-flex items-center justify-center w-7 h-7 bg-[#0f766e] text-white">
               <ShieldCheck className="w-4 h-4" />

@@ -24,6 +24,8 @@ The Next.js prototype exists. Four core tests passed in isolation. End-to-end de
 
 ## Verification log
 
+**19 December 2026 · branch `sharvari` (base `2a20a36`) · Node v24.12.0** — Updated header/navbar brand links in [Navbar.tsx](./src/components/Navbar.tsx) and [LoginClient.tsx](./src/components/LoginClient.tsx) to wrap the GroupProof logo/brand block in `<Link href="/">` with `cursor-pointer` and hover opacity feedback without clearing the active session. Ran `npm run typecheck`, `npm test` (**4 passed, 0 failed, 0 skipped**), and `npm run build` (**exit code 0**, 8/8 static pages and all dynamic/API routes built). Browser visual click-through remains unverified in a live browser UI.
+
 **19 December 2026 · 56361e4 · Node 24.24.0** — Ran `npm test` in a temporary workspace containing the repository’s package manifest, test loader, [core suite](./tests/groupproof.test.ts) and its source dependencies. Used in-memory SQLite and no Gemini key. **4 passed, 0 failed, 0 skipped.** This covered the fetched suite only. It did not exercise a full application installation, a persistent database, the browser or live AI.
 
 Reuse that result when reviewing unchanged core logic. Rerun affected tests after relevant code, dependency or runtime changes, or when validating a complete checkout. No typecheck, production build or browser result is recorded here.

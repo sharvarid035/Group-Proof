@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -69,10 +70,15 @@ export function LoginClient({ currentUser, demoUsers }: LoginClientProps) {
       <header className="border-b border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-7 h-7 bg-[#0f766e] text-white font-mono text-xs font-bold">
-              GP
-            </span>
-            <span className="font-semibold tracking-tight">GroupProof</span>
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 cursor-pointer hover:opacity-80 transition-opacity"
+            >
+              <span className="inline-flex items-center justify-center w-7 h-7 bg-[#0f766e] text-white font-mono text-xs font-bold">
+                GP
+              </span>
+              <span className="font-semibold tracking-tight">GroupProof</span>
+            </Link>
             <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 border-l border-[#d6d9e0] dark:border-[#262b34] pl-2.5">
               Contribution Evidence & Viva Review Ledger
             </span>
