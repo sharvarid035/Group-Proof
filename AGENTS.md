@@ -89,3 +89,39 @@ Before ending, verify the diff, update your own entry and preserve others' entri
 ## Completed work
 
 - 2026-12-19 · Repository review at 98a7fda. Established the implementation map and handoff procedure from source inspection. Runtime validation remains unverified.
+
+
+## Mandatory Project Context Management
+
+Before starting any development task:
+
+1. Read AGENTS.md.
+2. Read [PROGRESS.md](./PROGRESS.md).
+3. Read [DECISIONS.md](./DECISIONS.md).
+4. Inspect the current repository and Git status.
+5. Identify completed, ongoing and pending tasks.
+6. Resume from the latest verified checkpoint.
+
+Do not repeat completed operations unless necessary.
+Do not reverse previous technical decisions without
+understanding their reasoning.
+
+## Mandatory Documentation Updates
+
+After every meaningful development milestone:
+
+- Update PROGRESS.md with completed work, modified files,
+  commands executed, test results and remaining tasks.
+
+- Update DECISIONS.md whenever a significant technical
+  or architectural decision is made.
+
+- Update AGENTS.md only when architecture, development
+  conventions or permanent instructions change.
+
+- Preserve previous contributors' work and decisions.
+
+- Before ending a development session, document the
+  exact next actionable step.
+
+- Never mark unverified functionality as completed.
