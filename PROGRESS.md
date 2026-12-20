@@ -24,6 +24,24 @@ The Next.js prototype exists. Four core tests passed in isolation. End-to-end de
 
 ## Verification log
 
+**19 December 2026 · branch `integration/groupproof-foundation` (extension) · Node v24.21.0** — Added faculty academic class management (`003_academic_classes`, `src/types/classes.ts`, `src/lib/db/repos/classesRepo.ts`, `/api/classes/**`, Teacher Dashboard `Classes` tab & class filter without duplicating student registrations), interface-only teacher productivity contracts (`src/types/productivity.ts`), duplicate-version migration guard + out-of-order migration tests, and surgical `"overrides": { "postcss": "8.5.35" }` in `package.json`.
+- `npm audit` → **0 vulnerabilities** (`postcss` deduplicated to `8.5.35` under `next@15.5.31`, no major bump)
+- `npm run lint` (`eslint .`) → **exit 0** (0 errors, 0 warnings)
+- `npm run typecheck` (`tsc --noEmit`) → **exit 0**
+- `npm test` (in-memory + disposable temp upgrade DB) → **13/13 passed, 0 failed, 0 skipped**
+- `npm run build` (`next build`) → **exit 0** (11/11 pages + all API routes including `/api/classes` and `/api/classes/[id]/projects`)
+- Live HTTP E2E smoke test (`http://localhost:3000`, disposable temp SQLite DB) → **15/15 passed** (`schemaVersion=3`, non-seeding health/homepage, unauth redirects to `/login`, student 403 on `/api/classes`, faculty class creation & project linking without duplication, teacher overview class filter & zero auto viva questions, unlink, unauthorized teacher register 403, student `/viva/audit` 403, `javascript:` URL 400, logout revocation 401).
+- **Browser visual verification:** Both `browser` subagent (`DevToolsActivePort` ENOENT) and isolated headless Chrome CLI (`chrome.exe --headless=new --screenshot`, exit 1 with no image output in this non-interactive sandbox) were unable to capture screenshots; exact manual verification steps provided in report. No screenshots fabricated.
+
+**19 December 2026 · branch `integration/groupproof-foundation` (base `cecbe85`) · Node v24.21.0** — Selectively integrated `origin/dyuthi` (`be8b882`) landing page files (excluding `GroupProof.patch` and `package-lock.json` edits), unified design tokens & `BrandLogo` (always linking to `/`), implemented `/login` & `/register` with `scrypt` password hashing, opaque DB-backed revocable sessions, authorized faculty provisioning, managed CSPRNG invite codes, project-level roles (`leader`/`member`/mentor), confidential peer flag filtering, versioned SQLite migrations (`001`, `002`) with backup-on-upgrade, modular `src/types/*` and `src/lib/db/repos/*`, reorganized Teacher Overview (zero auto viva questions/AI calls), 7-tab Project Workspace, redesigned stacked horizontal `ContributionBreakdownChart`, ESLint 9, GitHub Actions CI, PR template, and shared test fixtures.
+- `npm ci` → **exit 0**
+- `npm run lint` (`eslint .`) → **exit 0** (0 errors, 0 warnings)
+- `npm run typecheck` (`tsc --noEmit`) → **exit 0**
+- `npm test` (in-memory SQLite) → **11/11 passed, 0 failed, 0 skipped** (`foundation.test.ts` + `groupproof.test.ts`)
+- `npm run build` (`next build`) → **exit 0** (10/10 pages + all API routes)
+- Live HTTP E2E smoke test (`http://localhost:3000`, disposable temp SQLite DB, `GROUPPROOF_DEMO_MODE=true`) → **21/21 passed** (health non-seeding, `/` landing render, `/student` & `/teacher` unauth redirects to `/login`, no user enumeration, unauthorized teacher rejection, student registration, demo login, `/viva/audit` 403 for student, `/viva/practice` deterministic output, `javascript:` URL & unlisted domain rejection, `/teacher` free of auto viva questions, 7-tab `/projects/[id]` render, session revocation 401, authorized faculty registration).
+- **Interactive Chrome browser verification:** Blocked in this environment (`DevToolsActivePort` not found — Chrome remote debugging not enabled). Visual screenshots remain pending manual/browser verification once Chrome remote debugging is enabled.
+
 **19 December 2026 · branch `sharvari` (base `2a20a36`) · Node v24.12.0** — Updated header/navbar brand links in [Navbar.tsx](./src/components/Navbar.tsx) and [LoginClient.tsx](./src/components/LoginClient.tsx) to wrap the GroupProof logo/brand block in `<Link href="/">` with `cursor-pointer` and hover opacity feedback without clearing the active session. Ran `npm run typecheck`, `npm test` (**4 passed, 0 failed, 0 skipped**), and `npm run build` (**exit code 0**, 8/8 static pages and all dynamic/API routes built). Browser visual click-through remains unverified in a live browser UI.
 
 **19 December 2026 · 56361e4 · Node 24.24.0** — Ran `npm test` in a temporary workspace containing the repository’s package manifest, test loader, [core suite](./tests/groupproof.test.ts) and its source dependencies. Used in-memory SQLite and no Gemini key. **4 passed, 0 failed, 0 skipped.** This covered the fetched suite only. It did not exercise a full application installation, a persistent database, the browser or live AI.

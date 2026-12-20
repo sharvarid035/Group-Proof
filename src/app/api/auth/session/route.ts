@@ -1,57 +1,98 @@
 import { NextRequest, NextResponse } from "next/server";
 import { repository } from "@/lib/db/repository";
-import { ensureDemoSeeded } from "@/lib/db/seed";
 import {
+  attachSessionCookie,
+  clearSessionCookie,
   getCurrentSessionUser,
-  SESSION_COOKIE_NAME,
+  revokeCurrentSession,
 } from "@/lib/auth/session";
-import type { UserRole } from "@/types/domain";
+import {
+  clampText,
+  isDemoModeEnabled,
+  isValidEmail,
+} from "@/lib/security/validation";
+import {
+  checkRateLimit,
+  getRequestClientKey,
+} from "@/lib/security/rateLimit";
 
+/**
+ * Returns the authenticated user (if any).
+ * Never enumerates real users when unauthenticated.
+ * Only exposes fictional demo accounts when GROUPPROOF_DEMO_MODE is enabled.
+ */
 export async function GET() {
-  ensureDemoSeeded();
   const user = await getCurrentSessionUser();
-  const demoUsers = repository.listUsers();
-  return NextResponse.json({ user, demoUsers });
+  const demoMode = isDemoModeEnabled();
+  const demoUsers = demoMode
+    ? repository.listDemoUsers().map((u) => ({
+        id: u.id,
+        name: u.name,
+        role: u.role,
+        isDemo: true,
+      }))
+    : [];
+
+  return NextResponse.json({ user, demoMode, demoUsers });
 }
 
+/**
+ * Credential-based sign-in with scrypt password verification and DB-backed opaque session tokens.
+ */
 export async function POST(req: NextRequest) {
-  ensureDemoSeeded();
+  const clientKey = getRequestClientKey(req);
+  const limit = checkRateLimit(`auth:login:${clientKey}`, 20, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many sign-in attempts. Please wait a minute and try again." },
+      { status: 429 }
+    );
+  }
+
   const body = (await req.json().catch(() => null)) as {
-    name?: string;
-    email?: string;
-    role?: UserRole;
+    email?: unknown;
+    password?: unknown;
   } | null;
 
-  const role = body?.role;
-  const name = body?.name?.trim() ?? "";
-  const email = body?.email?.trim().toLowerCase() ?? "";
+  const email = clampText(body?.email, 254).toLowerCase();
+  const password = typeof body?.password === "string" ? body.password : "";
 
-  if (role !== "student" && role !== "teacher") {
+  if (!isValidEmail(email) || !password) {
     return NextResponse.json(
-      { error: "Role must be either 'student' or 'teacher'." },
-      { status: 400 }
-    );
-  }
-  if (!name || !email || !email.includes("@")) {
-    return NextResponse.json(
-      { error: "Please provide a valid name and email address." },
+      { error: "Please enter a valid email address and password." },
       { status: 400 }
     );
   }
 
-  const user = repository.upsertUserSession({ name, email, role });
-  const res = NextResponse.json({ user });
-  res.cookies.set(SESSION_COOKIE_NAME, user.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 14,
-  });
+  const result = repository.authenticateUserWithPassword(email, password);
+  if (!result.ok) {
+    if (result.reason === "needs_enrollment") {
+      return NextResponse.json(
+        {
+          error:
+            "This legacy account does not have a password enrolled yet. Please contact your administrator or use demo mode if enabled.",
+        },
+        { status: 401 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Invalid email or password." },
+      { status: 401 }
+    );
+  }
+
+  const session = repository.createSession(result.user.id);
+  const res = NextResponse.json({ user: result.user });
+  attachSessionCookie(res, session.token);
   return res;
 }
 
+/**
+ * Revokes the current server-side session token and clears the cookie.
+ */
 export async function DELETE() {
+  await revokeCurrentSession();
   const res = NextResponse.json({ ok: true });
-  res.cookies.delete(SESSION_COOKIE_NAME);
+  clearSessionCookie(res);
   return res;
 }

@@ -1,30 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSessionUser } from "@/lib/auth/session";
+import { requireProjectMember } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
+import { sanitizeDomainList } from "@/lib/security/validation";
 
 export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireSessionUser("student");
-  if (auth.error) {
-    return NextResponse.json({ error: auth.error.message }, { status: auth.error.status });
-  }
-
   const { id } = await context.params;
-  if (!repository.isStudentMember(id, auth.user.id)) {
+  const auth = await requireProjectMember(id);
+  if (auth.error) {
     return NextResponse.json(
-      { error: "Only project student members can update their domains." },
-      { status: 403 }
+      { error: auth.error.message },
+      { status: auth.error.status }
     );
   }
 
+  const project = repository.getProjectById(id)!;
   const body = (await req.json().catch(() => null)) as {
-    domains?: string[];
+    domains?: unknown;
   } | null;
 
-  const domains = Array.isArray(body?.domains) ? body.domains : [];
-  const updated = repository.updateMemberDomains(id, auth.user.id, domains);
+  if (!Array.isArray(body?.domains)) {
+    return NextResponse.json(
+      { error: "Domains must be provided as an array." },
+      { status: 400 }
+    );
+  }
+
+  const validDomains = sanitizeDomainList(body.domains, project.domains);
+  const updated = repository.updateMemberDomains(
+    id,
+    auth.user.id,
+    validDomains
+  );
   if (!updated) {
     return NextResponse.json({ error: "Member not found." }, { status: 404 });
   }

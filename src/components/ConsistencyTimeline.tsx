@@ -31,22 +31,18 @@ export function ConsistencyTimeline({
   );
 
   return (
-    <div className="border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#d6d9e0] dark:border-[#262b34] pb-3">
-        <div>
-          <h3 className="text-sm font-semibold">
-            Weekly Consistency Timeline (Steady Work vs. Cramming)
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            5-week rolling cadence per team member showing sustained contributions
-            vs. sudden drop-offs or last-minute spikes.
-          </p>
-        </div>
+    <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+      <div className="border-b border-[#d5dcd8] dark:border-[#253330] pb-3">
+        <h3 className="text-sm font-semibold">
+          Weekly Consistency Timeline
+        </h3>
+        <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+          5-week rolling cadence per team member (authored logs per week).
+        </p>
       </div>
 
-      {/* Project-wide weekly bar strip */}
-      <div className="border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] p-3.5">
-        <p className="text-[11px] font-mono uppercase text-slate-500 mb-2">
+      <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] p-3.5">
+        <p className="text-[11px] font-mono uppercase text-[#4b5f5a] dark:text-[#98aca7] mb-2">
           Team Weekly Volume
         </p>
         <div className="grid grid-cols-5 gap-2 items-end h-20">
@@ -57,16 +53,16 @@ export function ConsistencyTimeline({
                 key={wk.weekKey}
                 className="flex flex-col items-center justify-end h-full gap-1"
               >
-                <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+                <span className="font-mono text-[10px] text-[#4b5f5a] dark:text-[#98aca7]">
                   {wk.count}
                 </span>
-                <div className="w-full max-w-[44px] bg-[#efeff2] dark:bg-[#1e232c] h-11 flex items-end">
+                <div className="w-full max-w-[44px] rounded-sm bg-[#eff2f0] dark:bg-[#192422] h-11 flex items-end overflow-hidden">
                   <div
                     className="w-full bg-[#0f766e] transition-all"
                     style={{ height: `${wk.count > 0 ? Math.max(14, pct) : 0}%` }}
                   />
                 </div>
-                <span className="font-mono text-[10px] text-slate-500">
+                <span className="font-mono text-[10px] text-[#4b5f5a] dark:text-[#98aca7]">
                   {wk.weekLabel}
                 </span>
               </div>
@@ -75,11 +71,10 @@ export function ConsistencyTimeline({
         </div>
       </div>
 
-      {/* Per-Member Matrix */}
       <div className="overflow-x-auto">
         <table className="w-full text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#d6d9e0] dark:border-[#262b34] text-left font-mono text-[11px] text-slate-500">
+            <tr className="border-b border-[#d5dcd8] dark:border-[#253330] text-left font-mono text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
               <th className="py-2 pr-3">Member</th>
               {projectTimeline.map((wk) => (
                 <th key={wk.weekKey} className="py-2 px-2 text-center">
@@ -89,7 +84,7 @@ export function ConsistencyTimeline({
               <th className="py-2 pl-3 text-right">Cadence Pattern</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#d6d9e0] dark:divide-[#262b34]">
+          <tbody className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
             {members.map((m) => (
               <tr key={m.userId}>
                 <td className="py-2.5 pr-3 font-medium whitespace-nowrap">
@@ -98,7 +93,7 @@ export function ConsistencyTimeline({
                 {m.weeklyTimeline.map((wk) => {
                   const intensity =
                     wk.count === 0
-                      ? "bg-[#efeff2] dark:bg-[#1a1f27] text-slate-400"
+                      ? "bg-[#eff2f0] dark:bg-[#192422] text-[#4b5f5a] dark:text-[#98aca7]"
                       : wk.count === 1
                       ? "bg-[#0f766e]/25 text-[#0f766e] dark:text-teal-200"
                       : wk.count === 2
@@ -107,7 +102,7 @@ export function ConsistencyTimeline({
                   return (
                     <td key={wk.weekKey} className="py-2 px-2 text-center">
                       <span
-                        className={`inline-flex items-center justify-center w-7 h-6 font-mono text-[11px] ${intensity}`}
+                        className={`inline-flex items-center justify-center w-7 h-6 rounded-sm font-mono text-[11px] ${intensity}`}
                         title={`${m.userName}: ${wk.count} logs (${wk.weekLabel})`}
                       >
                         {wk.count}
@@ -117,7 +112,7 @@ export function ConsistencyTimeline({
                 })}
                 <td className="py-2.5 pl-3 text-right whitespace-nowrap">
                   <span
-                    className={`inline-block text-[10px] font-mono px-2 py-0.5 border ${cadenceBadgeStyle(
+                    className={`inline-block text-[10px] font-mono px-2 py-0.5 rounded-sm border ${cadenceBadgeStyle(
                       m.cadenceLabel
                     )}`}
                   >

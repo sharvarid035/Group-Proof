@@ -1,17 +1,25 @@
 import { NextResponse } from "next/server";
-import { getDatabase } from "@/lib/db/sqlite";
-import { ensureDemoSeeded } from "@/lib/db/seed";
+import { getAppliedMigrations, getDatabase } from "@/lib/db/sqlite";
+import { isDemoModeEnabled } from "@/lib/security/validation";
 
+/**
+ * Truly read-only health check.
+ * Never auto-seeds demo data.
+ */
 export async function GET() {
-  ensureDemoSeeded();
   const db = getDatabase();
   const row = db.prepare("SELECT COUNT(*) AS count FROM projects").get() as {
     count: number;
   };
+  const migrations = getAppliedMigrations();
   return NextResponse.json({
     ok: true,
     database: "sqlite",
-    projectCount: row.count,
-    aiMode: process.env.GEMINI_API_KEY?.trim() ? "gemini" : "deterministic-fallback",
+    schemaVersion: migrations[migrations.length - 1]?.version ?? 0,
+    projectCount: Number(row.count),
+    demoMode: isDemoModeEnabled(),
+    aiMode: process.env.GEMINI_API_KEY?.trim()
+      ? "gemini"
+      : "deterministic-fallback",
   });
 }

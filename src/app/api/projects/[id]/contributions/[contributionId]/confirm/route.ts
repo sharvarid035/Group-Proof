@@ -1,27 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSessionUser } from "@/lib/auth/session";
+import { requireProjectMember } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
+import { clampText } from "@/lib/security/validation";
 
 export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string; contributionId: string }> }
 ) {
-  const auth = await requireSessionUser("student");
-  if (auth.error) {
-    return NextResponse.json({ error: auth.error.message }, { status: auth.error.status });
-  }
-
   const { id, contributionId } = await context.params;
-  if (!repository.isStudentMember(id, auth.user.id)) {
+  const auth = await requireProjectMember(id);
+  if (auth.error) {
     return NextResponse.json(
-      { error: "Only teammates in this project can confirm or flag entries." },
-      { status: 403 }
+      { error: auth.error.message },
+      { status: auth.error.status }
     );
   }
 
   const contribution = repository.getContributionById(contributionId);
   if (!contribution || contribution.projectId !== id) {
-    return NextResponse.json({ error: "Contribution not found." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Contribution not found." },
+      { status: 404 }
+    );
   }
 
   if (contribution.authorId === auth.user.id) {
@@ -32,16 +32,16 @@ export async function POST(
   }
 
   const body = (await req.json().catch(() => null)) as {
-    status?: "confirm" | "flag" | "clear";
-    note?: string;
+    status?: unknown;
+    note?: unknown;
+    isConfidential?: unknown;
   } | null;
 
   const status = body?.status;
   if (status === "clear") {
-    const confirmations = repository.removePeerConfirmation(
-      contributionId,
-      auth.user.id
-    );
+    const confirmations = repository
+      .removePeerConfirmation(contributionId, auth.user.id)
+      .filter((r) => !r.isConfidential || r.userId === auth.user.id);
     return NextResponse.json({ confirmations });
   }
 
@@ -52,12 +52,18 @@ export async function POST(
     );
   }
 
-  const confirmations = repository.upsertPeerConfirmation({
-    contributionId,
-    userId: auth.user.id,
-    status,
-    note: body?.note,
-  });
+  const note = clampText(body?.note, 500) || null;
+  const isConfidential = status === "flag" && body?.isConfidential === true;
+
+  const confirmations = repository
+    .upsertPeerConfirmation({
+      contributionId,
+      userId: auth.user.id,
+      status,
+      note,
+      isConfidential,
+    })
+    .filter((r) => !r.isConfidential || r.userId === auth.user.id);
 
   return NextResponse.json({ confirmations });
 }

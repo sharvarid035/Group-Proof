@@ -1,11 +1,12 @@
-import type {
-  Contribution,
-  DomainScore,
-  MemberAnalytics,
-  Project,
-  ProjectAnalytics,
-  ProjectMember,
-  WeeklyActivityPoint,
+import {
+  CONTRIBUTION_WEIGHTS,
+  type Contribution,
+  type DomainScore,
+  type MemberAnalytics,
+  type Project,
+  type ProjectAnalytics,
+  type ProjectMember,
+  type WeeklyActivityPoint,
 } from "@/types/domain";
 import { evaluateRedZones } from "./redzone";
 
@@ -90,14 +91,19 @@ export function computeProjectAnalytics(
     }
   }
 
-  const memberAnalytics: MemberAnalytics[] = members.map((member) => {
+  // First pass: compute per-member raw counts & weighted credits
+  const rawMemberData = members.map((member) => {
     const authored = contributions.filter((c) => c.authorId === member.userId);
     const coContributed = contributions.filter((c) =>
       c.coContributors.some((cc) => cc.userId === member.userId)
     );
-    const involved = [...authored, ...coContributed];
-
-    const invisibleWorkCount = involved.filter((c) => c.isInvisibleWork).length;
+    const involvedIds = new Set([
+      ...authored.map((c) => c.id),
+      ...coContributed.map((c) => c.id),
+    ]);
+    const invisibleWorkCount = contributions.filter(
+      (c) => involvedIds.has(c.id) && c.isInvisibleWork
+    ).length;
 
     let confirmedCount = 0;
     let flaggedCount = 0;
@@ -112,16 +118,26 @@ export function computeProjectAnalytics(
       const authoredInDomain = authored.filter((c) => c.domain === domain);
       const coInDomain = coContributed.filter((c) => c.domain === domain);
       const contributionIds = Array.from(
-        new Set([...authoredInDomain.map((c) => c.id), ...coInDomain.map((c) => c.id)])
+        new Set([
+          ...authoredInDomain.map((c) => c.id),
+          ...coInDomain.map((c) => c.id),
+        ])
       );
       return {
         domain,
         authoredCount: authoredInDomain.length,
         coContributedCount: coInDomain.length,
-        weightedScore: authoredInDomain.length + coInDomain.length * 0.5,
+        weightedScore:
+          authoredInDomain.length * CONTRIBUTION_WEIGHTS.author +
+          coInDomain.length * CONTRIBUTION_WEIGHTS.coContributor,
         contributionIds,
       };
     });
+
+    const weightedTotal = domainScores.reduce(
+      (sum, ds) => sum + ds.weightedScore,
+      0
+    );
 
     const weeklyTimeline: WeeklyActivityPoint[] = weekBuckets.map((b) => ({
       weekKey: b.weekKey,
@@ -134,24 +150,46 @@ export function computeProjectAnalytics(
     }));
 
     return {
-      userId: member.userId,
-      userName: member.userName,
-      userEmail: member.userEmail,
-      assignedDomains: member.domains,
-      authoredCount: authored.length,
-      coContributedCount: coContributed.length,
+      member,
+      authored,
+      coContributed,
       invisibleWorkCount,
       confirmedCount,
       flaggedCount,
-      sharePercentage:
-        totalContributions > 0
-          ? Math.round((authored.length / totalContributions) * 100)
-          : 0,
       domainScores,
+      weightedTotal,
       weeklyTimeline,
-      cadenceLabel: determineCadenceLabel(weeklyTimeline, authored.length),
     };
   });
+
+  const totalWeightedCredits = rawMemberData.reduce(
+    (sum, m) => sum + m.weightedTotal,
+    0
+  );
+
+  const memberAnalytics: MemberAnalytics[] = rawMemberData.map((m) => ({
+    userId: m.member.userId,
+    userName: m.member.userName,
+    userEmail: m.member.userEmail,
+    assignedDomains: m.member.domains,
+    authoredCount: m.authored.length,
+    coContributedCount: m.coContributed.length,
+    invisibleWorkCount: m.invisibleWorkCount,
+    confirmedCount: m.confirmedCount,
+    flaggedCount: m.flaggedCount,
+    weightedTotal: m.weightedTotal,
+    sharePercentage:
+      totalContributions > 0
+        ? Math.round((m.authored.length / totalContributions) * 100)
+        : 0,
+    weightedSharePercentage:
+      totalWeightedCredits > 0
+        ? Math.round((m.weightedTotal / totalWeightedCredits) * 100)
+        : 0,
+    domainScores: m.domainScores,
+    weeklyTimeline: m.weeklyTimeline,
+    cadenceLabel: determineCadenceLabel(m.weeklyTimeline, m.authored.length),
+  }));
 
   const redZones = evaluateRedZones({
     project,
@@ -162,6 +200,7 @@ export function computeProjectAnalytics(
 
   return {
     totalContributions,
+    totalWeightedCredits,
     totalInvisibleWork,
     totalConfirmed,
     totalFlagged,
