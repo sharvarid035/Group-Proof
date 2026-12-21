@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Flag,
   Lock,
+  Search,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -45,12 +46,14 @@ export function ActivityFeed({
     "all" | "invisible" | "flagged"
   >("all");
   const [domainFilter, setDomainFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [flaggingId, setFlaggingId] = useState<string | null>(null);
   const [flagNote, setFlagNote] = useState("");
   const [flagConfidential, setFlagConfidential] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const q = searchQuery.trim().toLowerCase();
   const filtered = contributions.filter((c) => {
     if (filterMode === "invisible" && !c.isInvisibleWork) return false;
     if (
@@ -60,6 +63,14 @@ export function ActivityFeed({
       return false;
     }
     if (domainFilter !== "all" && c.domain !== domainFilter) return false;
+    if (q) {
+      const matches =
+        c.title.toLowerCase().includes(q) ||
+        c.description.toLowerCase().includes(q) ||
+        c.authorName.toLowerCase().includes(q) ||
+        c.domain.toLowerCase().includes(q);
+      if (!matches) return false;
+    }
     return true;
   });
 
@@ -100,28 +111,40 @@ export function ActivityFeed({
   };
 
   return (
-    <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#d5dcd8] dark:border-[#253330] pb-3">
+    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-5 shadow-sm">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-4">
         <div>
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
             Project Evidence Feed ({filtered.length})
           </h3>
-          <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Recorded contributions across all domains with peer confirmations and
             shared credit.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search evidence..."
+              aria-label="Search evidence feed"
+              className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600"
+            />
+          </div>
+
           {(["all", "invisible", "flagged"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setFilterMode(mode)}
-              className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer active:scale-[0.98] transition-all duration-200 ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-xl border cursor-pointer active:scale-[0.98] transition-all duration-200 ${
                 filterMode === mode
-                  ? "bg-[#0f766e] text-white border-[#0f766e]"
-                  : "border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
+                  ? "bg-teal-600 text-white border-teal-600 shadow-xs"
+                  : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-teal-400/60 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300"
               }`}
             >
               {mode === "all"
@@ -139,7 +162,7 @@ export function ActivityFeed({
             id="feed-domain-filter"
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
-            className="px-2 py-1 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+            className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
           >
             <option value="all">All Domains</option>
             {domains.map((d) => (
@@ -154,18 +177,18 @@ export function ActivityFeed({
       {error && (
         <div
           role="alert"
-          className="p-2.5 text-xs rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+          className="p-3 text-xs rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
         >
           {error}
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] py-6 text-center">
+        <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
           No contributions match the current filter.
         </p>
       ) : (
-        <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330] rounded-md border border-[#d5dcd8] dark:border-[#253330] overflow-hidden">
+        <div className="space-y-3">
           {filtered.map((item) => {
             const meta = EVIDENCE_TYPE_META[item.evidenceType];
             const confirms = item.confirmations.filter(
@@ -183,7 +206,10 @@ export function ActivityFeed({
                 : null;
 
             return (
-              <div key={item.id} className="p-4 space-y-2.5 text-xs hover:bg-[#f6f7f5]/80 dark:hover:bg-[#0b100f]/60 transition-colors">
+              <div
+                key={item.id}
+                className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-slate-50/60 dark:bg-slate-950/50 p-4 sm:p-5 space-y-2.5 text-xs shadow-xs hover:shadow-md transition-all duration-200"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">

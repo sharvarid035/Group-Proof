@@ -30,6 +30,7 @@ import type {
   User,
 } from "@/types/domain";
 import { Navbar } from "./Navbar";
+import { InternalBackdrop } from "./InternalBackdrop";
 
 export interface TeacherRecentActivityItem {
   id: string;
@@ -332,38 +333,40 @@ export function TeacherDashboardClient({
     plannedNote?: string
   ) => (
     <div className="space-y-4">
-      <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-2">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">{description}</p>
+      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-2.5 shadow-sm">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
         {plannedNote && (
-          <div className="mt-2 p-3 rounded-md border border-[#0f766e]/25 bg-[#0f766e]/5 text-xs text-[#233833] dark:text-[#c7d6d2] flex items-start gap-2">
-            <Info className="w-4 h-4 text-[#0f766e] dark:text-teal-400 shrink-0 mt-0.5" />
+          <div className="mt-2 p-3 rounded-xl border border-teal-500/25 bg-teal-50/70 dark:bg-teal-950/30 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+            <Info className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
             <span>{plannedNote}</span>
           </div>
         )}
       </div>
 
       {classScopedProjects.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-8 text-center text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
           No projects match the current class selection. Link a project with a{" "}
           <span className="font-mono">TCH-</span> code or select All Classes.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {classScopedProjects.map((proj) => (
             <div
               key={proj.id}
-              className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 flex items-center justify-between gap-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md transition-all duration-200"
+              className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 flex items-center justify-between gap-3 shadow-sm hover:shadow-md transition-all duration-200"
             >
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold truncate">{proj.name}</h3>
-                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] font-mono mt-0.5">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                  {proj.name}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                   {proj.memberCount} students · {proj.contributionCount} logs
                 </p>
               </div>
               <Link
                 href={`/projects/${proj.id}?tab=${tab}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] active:scale-[0.98] transition-all duration-200 shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-xs hover:shadow-sm active:scale-[0.98] transition-all duration-200 shrink-0 cursor-pointer"
               >
                 <span>Open</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -376,13 +379,14 @@ export function TeacherDashboardClient({
   );
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="relative isolate min-h-screen flex flex-col">
+      <InternalBackdrop />
       <Navbar user={user} />
 
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Sidebar Navigation */}
-        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-2">
-          <p className="px-2.5 pt-1.5 pb-2 text-[10px] font-mono uppercase tracking-wider text-[#4b5f5a] dark:text-[#98aca7]">
+        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-2.5 shadow-sm">
+          <p className="px-3 pt-1.5 pb-2 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Faculty Workspace
           </p>
           <nav
@@ -396,17 +400,17 @@ export function TeacherDashboardClient({
                   key={id}
                   type="button"
                   onClick={() => setSection(id)}
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
                     active
-                      ? "bg-[#0f766e] text-white"
-                      : "text-[#4b5f5a] dark:text-[#98aca7] hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:text-[#102420] dark:hover:text-[#eef3f1]"
+                      ? "bg-teal-600 text-white shadow-sm"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{label}</span>
                   {id === "evidence" && scopedPendingReviews.length > 0 && (
                     <span
-                      className={`ml-auto text-[10px] font-mono px-1.5 rounded-sm ${
+                      className={`ml-auto text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
                         active
                           ? "bg-white/20 text-white"
                           : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
@@ -423,74 +427,90 @@ export function TeacherDashboardClient({
 
         {/* Main Content */}
         <main className="lg:col-span-9 xl:col-span-10 space-y-6 min-w-0">
-          {/* Header Row + Class Selector */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#d5dcd8] dark:border-[#253330] pb-4">
-            <div>
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-                Faculty Monitoring Dashboard
-              </p>
-              <h1 className="text-xl font-bold tracking-tight mt-0.5">
-                {user.name}
-              </h1>
-            </div>
+          {/* Gradient Header Banner + Class Selector */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white p-6 shadow-lg shadow-teal-900/10">
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider bg-white/15 backdrop-blur-sm border border-white/25 text-white">
+                  Faculty Monitoring Dashboard
+                </span>
+                <h1 className="text-2xl font-bold tracking-tight">
+                  {user.name}
+                </h1>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <label
-                htmlFor="teacher-class-filter"
-                className="inline-flex items-center gap-1.5 text-[#4b5f5a] dark:text-[#98aca7]"
-              >
-                <Building2 className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                <span>Class:</span>
-              </label>
-              <select
-                id="teacher-class-filter"
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] text-xs max-w-[260px]"
-              >
-                <option value="all">
-                  All Classes ({initialProjects.length} projects)
-                </option>
-                {classes.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    {cls.course} · {cls.department} {cls.division}
-                    {cls.batch ? ` (${cls.batch})` : ""} ({cls.projectCount})
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <label
+                  htmlFor="teacher-class-filter"
+                  className="inline-flex items-center gap-1.5 text-teal-100"
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>Class:</span>
+                </label>
+                <select
+                  id="teacher-class-filter"
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl border border-white/25 bg-white/15 backdrop-blur-sm text-white text-xs max-w-[260px] focus:outline-none focus:ring-2 focus:ring-white/40 [&>option]:text-slate-900"
+                >
+                  <option value="all">
+                    All Classes ({initialProjects.length} projects)
                   </option>
-                ))}
-              </select>
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.course} · {cls.department} {cls.division}
+                      {cls.batch ? ` (${cls.batch})` : ""} ({cls.projectCount})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 1440 40"
+              preserveAspectRatio="none"
+              className="absolute bottom-0 left-0 right-0 w-full h-3.5 opacity-20 fill-white pointer-events-none"
+            >
+              <path d="M0,20 C360,40 1080,0 1440,22 L1440,40 L0,40 Z" />
+            </svg>
           </div>
 
           {/* OVERVIEW SECTION — ZERO auto-displayed viva questions or AI suggestions */}
           {section === "overview" && (
             <div className="space-y-6">
               {/* Real KPI Summary */}
-              <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
-                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-                    <FolderKanban className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+              <section className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                      <FolderKanban className="w-3.5 h-3.5" />
+                    </span>
                     <span>Monitored Projects</span>
                   </div>
-                  <div className="text-2xl font-mono font-semibold mt-1">
+                  <div className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100 mt-2">
                     {classScopedProjects.length}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
-                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-                    <Users className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                      <Users className="w-3.5 h-3.5" />
+                    </span>
                     <span>Students</span>
                   </div>
-                  <div className="text-2xl font-mono font-semibold mt-1">
+                  <div className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100 mt-2">
                     {scopedStudentCount}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
-                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                    </span>
                     <span>Needs Attention</span>
                   </div>
                   <div
-                    className={`text-2xl font-mono font-semibold mt-1 ${
+                    className={`text-2xl font-mono font-bold mt-2 ${
                       projectsNeedingAttention > 0
                         ? "text-rose-600 dark:text-rose-400"
                         : "text-emerald-600 dark:text-emerald-400"
@@ -499,28 +519,32 @@ export function TeacherDashboardClient({
                     {projectsNeedingAttention}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
-                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-                    <FileSearch className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                      <FileSearch className="w-3.5 h-3.5" />
+                    </span>
                     <span>Pending Reviews</span>
                   </div>
-                  <div className="text-2xl font-mono font-semibold mt-1">
+                  <div className="text-2xl font-mono font-bold text-slate-900 dark:text-slate-100 mt-2">
                     {scopedPendingReviews.length}
                   </div>
                 </div>
               </section>
 
               {/* Link Project Form */}
-              <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+              <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 shadow-sm hover:shadow-md transition-all duration-200">
                 <form
                   onSubmit={handleAddProject}
-                  className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+                  className="flex flex-col sm:flex-row sm:items-center gap-3"
                 >
                   <label
                     htmlFor="teacher-share-code"
-                    className="flex items-center gap-2 text-xs font-medium shrink-0"
+                    className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0"
                   >
-                    <KeyRound className="w-4 h-4 text-[#0f766e] dark:text-teal-400" />
+                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                      <KeyRound className="w-4 h-4" />
+                    </span>
                     <span>Link Project Code</span>
                   </label>
                   <input
@@ -530,12 +554,12 @@ export function TeacherDashboardClient({
                     value={shareCode}
                     onChange={(e) => setShareCode(e.target.value.toUpperCase())}
                     placeholder="Enter TCH- share code"
-                    className="flex-1 px-3 py-1.5 text-sm font-mono uppercase rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                    className="flex-1 px-3.5 py-2 text-sm font-mono uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
                   />
                   <button
                     type="submit"
                     disabled={linking}
-                    className="px-4 py-1.5 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-sm hover:shadow-md active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
                   >
                     {linking ? "Linking..." : "Add Project"}
                   </button>
@@ -603,7 +627,7 @@ export function TeacherDashboardClient({
                       return (
                         <div
                           key={proj.id}
-                          className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md hover:bg-[#fcfdfd] dark:hover:bg-[#16211f] transition-all duration-200"
+                          className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 space-y-3 shadow-sm hover:shadow-md transition-all duration-200"
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div className="space-y-1 min-w-0">
@@ -628,7 +652,7 @@ export function TeacherDashboardClient({
 
                             <Link
                               href={`/projects/${proj.id}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] transition-all duration-200 shrink-0 self-start cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-xs hover:shadow-md active:scale-[0.98] transition-all duration-200 shrink-0 self-start cursor-pointer"
                             >
                               <span>Open Workspace</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -656,29 +680,31 @@ export function TeacherDashboardClient({
               </section>
 
               {/* Recent Meaningful Activity */}
-              <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3">
+              <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 space-y-3 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">Recent Project Activity</h2>
-                  <span className="text-[11px] font-mono text-[#4b5f5a] dark:text-[#98aca7]">
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Recent Project Activity
+                  </h2>
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                     Latest recorded evidence
                   </span>
                 </div>
 
                 {scopedRecentActivity.length === 0 ? (
-                  <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] py-4 text-center">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
                     No recorded activity for the selected class scope yet.
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {scopedRecentActivity.map((item) => (
                       <div
                         key={item.id}
-                        className="py-2.5 px-2 -mx-2 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-[#eff2f0]/70 dark:hover:bg-[#192422]/70 transition-colors"
+                        className="py-2.5 px-2.5 -mx-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-teal-50/50 dark:hover:bg-teal-950/30 transition-colors"
                       >
                         <div className="min-w-0">
                           <Link
-                            href={`/projects/${item.projectId}?tab=contributions`}
-                            className="font-medium hover:text-[#0f766e] dark:hover:text-teal-400"
+                            href={`/projects/${item.projectId}?tab=feed`}
+                            className="font-semibold text-slate-900 dark:text-slate-100 hover:text-teal-700 dark:hover:text-teal-400"
                           >
                             {item.title}
                           </Link>
@@ -707,7 +733,7 @@ export function TeacherDashboardClient({
           {/* CLASSES MANAGEMENT SECTION */}
           {section === "classes" && (
             <div className="space-y-5">
-              <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-4 shadow-sm">
                 <div>
                   <h2 className="text-base font-semibold">
                     Create Academic Class
@@ -848,7 +874,7 @@ export function TeacherDashboardClient({
                   {classes.map((cls) => (
                     <div
                       key={cls.id}
-                      className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md transition-all duration-200"
+                      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 space-y-3 shadow-sm hover:shadow-md transition-all duration-200"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -924,7 +950,7 @@ export function TeacherDashboardClient({
 
           {/* PROJECTS TAB */}
           {section === "projects" && (
-            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] overflow-x-auto">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm overflow-x-auto shadow-sm">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#d5dcd8] dark:border-[#253330] font-mono text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
@@ -982,7 +1008,7 @@ export function TeacherDashboardClient({
 
           {/* EVIDENCE REVIEW TAB */}
           {section === "evidence" && (
-            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-4 shadow-sm">
               <div>
                 <h2 className="text-base font-semibold">Pending Evidence Review</h2>
                 <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
@@ -1028,8 +1054,8 @@ export function TeacherDashboardClient({
                         )}
                       </div>
                       <Link
-                        href={`/projects/${item.projectId}?tab=contributions`}
-                        className="px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 text-xs font-medium shrink-0 cursor-pointer"
+                        href={`/projects/${item.projectId}?tab=feed`}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500/60 hover:bg-teal-50 dark:hover:bg-teal-950/40 active:scale-[0.98] transition-all duration-200 text-xs font-medium shrink-0 cursor-pointer"
                       >
                         Inspect →
                       </Link>
@@ -1060,17 +1086,19 @@ export function TeacherDashboardClient({
 
           {/* TEAM HEALTH TAB */}
           {section === "health" && (
-            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-4 shadow-sm">
               <div>
-                <h2 className="text-base font-semibold">Team Health & Red Zone Signals</h2>
-                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Team Health & Red Zone Signals
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Evidence-based monitoring signals across the selected class
                   scope. These alerts prompt check-in conversations and never
                   imply misconduct.
                 </p>
               </div>
               {allAlerts.length === 0 ? (
-                <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>No active Red Zone alerts across selected projects.</span>
                 </div>
@@ -1079,7 +1107,7 @@ export function TeacherDashboardClient({
                   {allAlerts.map((alert) => (
                     <div
                       key={`${alert.projectId}_${alert.id}`}
-                      className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-0.5">
                         <div className="font-semibold text-rose-800 dark:text-rose-200">
@@ -1090,8 +1118,8 @@ export function TeacherDashboardClient({
                         </p>
                       </div>
                       <Link
-                        href={`/projects/${alert.projectId}?tab=health`}
-                        className="px-3 py-1.5 rounded-md bg-white dark:bg-[#121a18] border border-rose-500/30 font-medium shrink-0"
+                        href={`/projects/${alert.projectId}?tab=overview`}
+                        className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 hover:border-rose-500 font-semibold shrink-0 active:scale-[0.98] transition-all duration-200"
                       >
                         Review →
                       </Link>
@@ -1113,7 +1141,7 @@ export function TeacherDashboardClient({
 
           {/* SETTINGS TAB */}
           {section === "settings" && (
-            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3 text-xs max-w-2xl">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-6 space-y-3 text-xs max-w-2xl shadow-sm">
               <h2 className="text-base font-semibold">Faculty Account Settings</h2>
               <dl className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
                 <div className="py-2.5 flex justify-between gap-4">

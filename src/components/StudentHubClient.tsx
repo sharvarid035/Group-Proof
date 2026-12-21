@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   FolderPlus,
+  GraduationCap,
   KeyRound,
   Layers,
   Users,
@@ -19,6 +20,7 @@ import type {
 } from "@/types/domain";
 import { Navbar } from "./Navbar";
 import { CreateProjectWizard } from "./CreateProjectWizard";
+import { InternalBackdrop } from "./InternalBackdrop";
 
 export type ProjectSummary = SafeProjectPayload & {
   memberCount: number;
@@ -84,46 +86,62 @@ export function StudentHubClient({
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="relative isolate min-h-screen flex flex-col">
+      <InternalBackdrop />
       <Navbar user={user} />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#d5dcd8] dark:border-[#253330] pb-5">
-          <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-              Student Dashboard
-            </p>
-            <h1 className="text-xl font-bold tracking-tight mt-0.5">
-              Welcome back, {user.name}
-            </h1>
-            <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-1">
-              Manage your group projects, log multi-domain & invisible work, or
-              join a team with a <span className="font-mono">GP-</span> invite
-              code.
-            </p>
-          </div>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+        {/* Gradient Hero Header Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white p-6 sm:p-8 shadow-lg shadow-teal-900/10">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono uppercase tracking-wider bg-white/15 backdrop-blur-sm border border-white/25 text-white">
+                <GraduationCap className="w-3.5 h-3.5" />
+                Student Hub
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Welcome back, {user.name}
+              </h1>
+              <p className="text-xs sm:text-sm text-teal-50/90 max-w-2xl">
+                Manage your group projects, log multi-domain &amp; invisible
+                work, or join a teammate&apos;s project with a{" "}
+                <span className="font-mono font-semibold">GP-</span> invite
+                code.
+              </p>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => setWizardOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-white text-teal-800 hover:bg-teal-50 shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer shrink-0"
+            >
+              <FolderPlus className="w-4 h-4" />
+              <span>Create New Project</span>
+            </button>
+          </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 48"
+            preserveAspectRatio="none"
+            className="absolute bottom-0 left-0 right-0 w-full h-4 opacity-20 fill-white pointer-events-none"
           >
-            <FolderPlus className="w-4 h-4" />
-            <span>Create New Project</span>
-          </button>
-        </div>
+            <path d="M0,24 C360,48 1080,0 1440,28 L1440,48 L0,48 Z" />
+          </svg>
+        </section>
 
         {/* Join via Invite Code */}
-        <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/40 dark:hover:border-blue-400/40 transition-all duration-200">
+        <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 shadow-sm hover:shadow-md transition-all duration-200">
           <form
             onSubmit={handleJoin}
             className="flex flex-col sm:flex-row sm:items-center gap-3"
           >
             <label
               htmlFor="student-invite-code"
-              className="flex items-center gap-2 text-xs font-medium shrink-0"
+              className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0"
             >
-              <KeyRound className="w-4 h-4 text-[#0f766e] dark:text-teal-400" />
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                <KeyRound className="w-4 h-4" />
+              </span>
               <span>Join Project</span>
             </label>
             <input
@@ -133,40 +151,42 @@ export function StudentHubClient({
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
               placeholder="Enter Student Invite Code (GP-...)"
-              className="flex-1 px-3 py-1.5 text-sm font-mono uppercase rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+              className="flex-1 px-3.5 py-2 text-sm font-mono uppercase rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
             />
             <button
               type="submit"
               disabled={joining}
-              className="px-4 py-1.5 text-xs font-semibold rounded-md border border-[#0f766e] text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
+              className="px-4 py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-sm hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer"
             >
               {joining ? "Joining..." : "Join Team"}
             </button>
           </form>
           {joinError && (
-            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-2">
+            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-2.5">
               {joinError}
             </p>
           )}
           {joinSuccess && (
-            <p role="status" className="text-xs text-teal-600 dark:text-teal-400 mt-2">
+            <p role="status" className="text-xs text-teal-700 dark:text-teal-300 mt-2.5">
               {joinSuccess}
             </p>
           )}
         </section>
 
         {/* Existing Projects List */}
-        <section className="space-y-3">
-          <h2 className="text-sm font-semibold">
-            Your Projects ({projects.length})
-          </h2>
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Your Projects ({projects.length})
+            </h2>
+          </div>
 
           {projects.length === 0 ? (
-            <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-10 text-center space-y-2">
-              <p className="text-sm font-medium">
+            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-12 text-center space-y-2 shadow-sm">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 You are not a member of any project yet.
               </p>
-              <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Create a new project or join a teammate&apos;s project with a{" "}
                 <span className="font-mono font-semibold">GP-</span> invite code.
               </p>
@@ -176,16 +196,16 @@ export function StudentHubClient({
               {projects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 flex flex-col justify-between gap-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md hover:bg-[#fcfdfd] dark:hover:bg-[#16211f] transition-all duration-200"
+                  className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md transition-all duration-200"
                 >
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-0.5 min-w-0">
-                        <h3 className="font-semibold text-sm leading-snug">
+                      <div className="space-y-1.5 min-w-0">
+                        <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 leading-snug">
                           {proj.name}
                         </h3>
                         {proj.memberRole && (
-                          <span className="inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300 border border-[#0f766e]/20">
+                          <span className="inline-block text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/25">
                             {proj.memberRole === "leader"
                               ? "Team Leader"
                               : "Member"}
@@ -193,18 +213,18 @@ export function StudentHubClient({
                         )}
                       </div>
                       {proj.redZoneCount > 0 ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono rounded-sm bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-mono font-semibold rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30 shrink-0">
                           <AlertTriangle className="w-3 h-3" />
                           {proj.redZoneCount} alert
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-mono rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                        <span className="inline-flex items-center px-2.5 py-1 text-[10px] font-mono font-semibold rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
                           Healthy
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] line-clamp-2">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {proj.description}
                     </p>
 
@@ -212,7 +232,7 @@ export function StudentHubClient({
                       {proj.domains.map((d) => (
                         <span
                           key={d}
-                          className="text-[11px] px-2 py-0.5 rounded-sm border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                          className="text-[11px] px-2.5 py-0.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300"
                         >
                           {d}
                         </span>
@@ -220,24 +240,24 @@ export function StudentHubClient({
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-[#d5dcd8] dark:border-[#253330] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 text-xs text-[#4b5f5a] dark:text-[#98aca7] font-mono">
+                  <div className="pt-3.5 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
                       <span className="inline-flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" />
+                        <Users className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                         {proj.memberCount}/{proj.teamSize}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Layers className="w-3.5 h-3.5" />
+                        <Layers className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                         {proj.contributionCount} logs
                       </span>
-                      <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-[#f6f7f5] dark:bg-[#0b100f] border border-[#d5dcd8] dark:border-[#253330]">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                         {proj.studentInviteCode}
                       </span>
                     </div>
 
                     <Link
                       href={`/projects/${proj.id}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-xs hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer"
                     >
                       <span>Open Workspace</span>
                       <ArrowRight className="w-3.5 h-3.5" />
