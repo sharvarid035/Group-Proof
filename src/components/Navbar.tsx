@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   GraduationCap,
   LayoutDashboard,
+  LogIn,
   LogOut,
 } from "lucide-react";
 import type { User } from "@/types/domain";
@@ -18,11 +19,6 @@ interface NavbarProps {
 
 export function Navbar({ user }: NavbarProps) {
   const router = useRouter();
-  const dashboardHref = user
-    ? user.role === "teacher"
-      ? "/teacher"
-      : "/student"
-    : "/login";
 
   const handleSignOut = async () => {
     await fetch("/api/auth/session", { method: "DELETE" });
@@ -31,58 +27,25 @@ export function Navbar({ user }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#d5dcd8] dark:border-[#253330] bg-white/95 dark:bg-[#121a18]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
         <div className="flex items-center gap-4 min-w-0">
           {/* Logo always routes to public homepage "/" without logging out */}
           <BrandLogo />
-
-          {user ? (
-            <nav
-              aria-label="Primary navigation"
-              className="flex items-center gap-1 text-xs"
-            >
-              <Link
-                href={dashboardHref}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-transparent hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/70 dark:hover:bg-[#192422]/70 text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] font-medium active:scale-[0.98] transition-all duration-200 cursor-pointer"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                <span>Dashboard</span>
-              </Link>
-            </nav>
-          ) : (
-            <nav
-              aria-label="Guest navigation"
-              className="hidden sm:flex items-center gap-2 text-xs"
-            >
-              <Link
-                href="/login"
-                className="px-2.5 py-1.5 rounded-md text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60 active:scale-[0.98] transition-all duration-200 cursor-pointer"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-              >
-                Register
-              </Link>
-            </nav>
-          )}
         </div>
 
         <div className="flex items-center gap-2">
           {user && (
-            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-xs">
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs">
               {user.role === "teacher" ? (
-                <BookOpenCheck className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                <BookOpenCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               ) : (
-                <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                <GraduationCap className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
               )}
               <span className="font-medium truncate max-w-[140px]">
                 {user.name}
               </span>
-              <span className="uppercase font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:bg-teal-500/15 dark:text-teal-300 border border-[#0f766e]/20">
+              <span className="uppercase font-mono text-[10px] px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/25">
                 {user.role === "teacher" ? "Faculty" : "Student"}
               </span>
             </div>
@@ -90,11 +53,27 @@ export function Navbar({ user }: NavbarProps) {
 
           <ThemeToggle />
 
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-teal-400/60 dark:hover:border-teal-500/50 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300 text-xs font-semibold active:scale-[0.98] transition-all duration-200 cursor-pointer"
+          >
+            <LogIn className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+            <span>Sign In</span>
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white text-xs font-semibold shadow-xs hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Dashboard</span>
+          </Link>
+
           {user && (
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-rose-400/60 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300 active:scale-[0.98] transition-all duration-200 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Sign out</span>

@@ -1,92 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CheckCheck,
-  CirclePlay,
   CodeXml,
-  FileCheck2,
+  Compass,
+  Layers,
+  LayoutDashboard,
   LogIn,
   MessageCircleQuestion,
   Plus,
+  ShieldCheck,
   Sparkles,
-  TestTubeDiagonal,
-  UserPlus,
-  Users,
-  Video,
 } from "lucide-react";
 import type { UserRole } from "@/types/domain";
 import { BrandLogo } from "@/components/BrandLogo";
+import { FirstVisitTour, TOUR_STORAGE_KEY } from "@/components/FirstVisitTour";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import s from "./landing.module.css";
 
-const examples = [
-  {
-    label: "Research",
-    icon: BookOpen,
-    name: "Riya Nair",
-    badge: "Invisible Work",
-    title: "Choosing an anomaly threshold",
-    work: "Synthesized six IEEE papers comparing rolling z-score thresholding with seasonal baselines for lecture hall HVAC loads.",
-    evidence: "Literature review · Peer confirmed",
-    question:
-      "When would a seasonal baseline outperform a rolling z-score average?",
-  },
-  {
-    label: "Development",
-    icon: CodeXml,
-    name: "Aarav Mehta",
-    badge: "Deliverable",
-    title: "Storing sensor readings",
-    work: "Built the REST ingestion API and normalized SQLite schema for classroom energy readings and device registries.",
-    evidence: "Pull request · Co-credited with Kabir",
-    question: "How would you handle a duplicate reading from a noisy sensor?",
-  },
-  {
-    label: "Debugging",
-    icon: TestTubeDiagonal,
-    name: "Kabir Sharma",
-    badge: "Invisible Work",
-    title: "Resolving concurrent SQLite locks",
-    work: "Paired on tracing write contention during sensor bursts and switched batch inserts into WAL-mode transactions.",
-    evidence: "Debugging session · Shared credit",
-    question:
-      "Which lock behavior changed after enabling WAL mode inside transactions?",
-  },
-  {
-    label: "Presentation",
-    icon: Video,
-    name: "Kabir Sharma",
-    badge: "Deliverable",
-    title: "Showing the prototype in action",
-    work: "Recorded and edited a three-minute walkthrough demonstrating live spike detection and dashboard alerts.",
-    evidence: "Demo recording · Peer confirmed",
-    question:
-      "Which sequence best demonstrates how the system handles an unexpected spike?",
-  },
-];
+const pillars = [
+  { label: "Code & Docs", icon: CodeXml },
+  { label: "Peer Proof", icon: CheckCheck },
+  { label: "Fair Viva", icon: ShieldCheck },
+] as const;
 
-const steps = [
-  [
-    FileCheck2,
-    "Log every type of work",
-    "Record code PRs, research synthesis, debugging sessions, mentoring, and failed experiments with supporting links.",
-  ],
-  [
-    Users,
-    "Confirm shared credit",
-    "Tag co-contributors and let teammates confirm entries or flag items that need clarification before review day.",
-  ],
-  [
-    MessageCircleQuestion,
-    "Support fair viva review",
-    "Students practice strictly on their own evidence. Faculty inspect records and optional review prompts separately.",
-  ],
+const featureGrid = [
+  {
+    title: "Multi-Domain Evidence",
+    description: "Log code, research, docs, and testing.",
+    icon: Layers,
+  },
+  {
+    title: "Invisible Work",
+    description: "Capture mentoring, debugging, and coordination.",
+    icon: Sparkles,
+  },
+  {
+    title: "Red Zone Alerts",
+    description: "Spot workload imbalances early.",
+    icon: AlertTriangle,
+  },
+  {
+    title: "Role-Separated Viva",
+    description: "Private student practice & teacher audit prompts.",
+    icon: MessageCircleQuestion,
+  },
 ] as const;
 
 const faq = [
@@ -100,238 +63,266 @@ const faq = [
   ],
   [
     "Can I explore the platform before creating a class project?",
-    "Yes. Use the Quick Demo Access options on the Sign In or Sign Up pages to explore the Smart Campus Energy Monitor sample project as a Student or Teacher in one click.",
+    "Yes. Click Dashboard or Sign In to explore the Smart Campus Energy Monitor sample project as a Student or Teacher in one click.",
   ],
   [
     "Does viva question generation require a live AI API key?",
     "No. GroupProof preserves a deterministic domain-aware fallback engine when no GEMINI_API_KEY is configured, and clearly labels which provider generated the output.",
   ],
-];
+] as const;
 
 export default function Landing({
   role,
-  userName,
 }: {
   role?: UserRole;
   userName?: string;
 }) {
-  const [index, setIndex] = useState(0);
-  const item = examples[index];
-  const dashboardHref = role
-    ? role === "teacher"
-      ? "/teacher"
-      : "/student"
-    : "/login";
+  const dashboardHref = "/dashboard";
+  const [tourOpen, setTourOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const seen = window.localStorage.getItem(TOUR_STORAGE_KEY);
+      if (!seen) {
+        setTourOpen(true);
+      }
+    } catch {
+      // Ignore storage access failures in restricted environments
+    }
+  }, []);
+
+  const dismissTour = useCallback(() => {
+    try {
+      window.localStorage.setItem(TOUR_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage access failures
+    }
+    setTourOpen(false);
+  }, []);
 
   return (
-    <div id="top" className={s.page}>
-      <header className={s.wrap}>
-        <BrandLogo />
-        <div className={s.actions}>
-          <ThemeToggle />
-          {role ? (
-            <Link className={s.primary} href={dashboardHref}>
-              <span>Dashboard</span>
-              <ArrowUpRight size={16} />
+    <div
+      id="top"
+      className="min-h-screen flex flex-col bg-[#f6f7f5] text-[#102420] dark:bg-[#0b100f] dark:text-[#eef3f1]"
+    >
+      {tourOpen && <FirstVisitTour onDismiss={dismissTour} />}
+
+      {/* Minimal Header (Logo left; Theme, Sign In, and Dashboard right — NO Sign Up) */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-[#0e1513]/95 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <span data-tour-id="tour-logo" className="inline-flex">
+            <BrandLogo />
+          </span>
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
+            <Link
+              href="/login"
+              data-tour-id="tour-signin"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-teal-400/60 dark:hover:border-teal-500/50 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+              <span>Sign In</span>
             </Link>
-          ) : (
-            <>
-              <Link className={s.sign} href="/login">
-                Sign In
-              </Link>
-              <Link className={s.primary} href="/register">
-                <span>Sign Up</span>
-                <ArrowUpRight size={16} />
-              </Link>
-            </>
-          )}
+            <Link
+              href={dashboardHref}
+              data-tour-id="tour-dashboard"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-xs hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>Dashboard</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </header>
 
-      <main>
-        <section className={`${s.wrap} ${s.hero}`}>
-          <div>
-            <div className={s.kicker}>
-              <span />
-              Every role counts. Every effort shows.
-            </div>
-            <h1>
-              Give credit where it&apos;s <em>due.</em>
-            </h1>
-            <p>
-              Every role counts. Every effort shows. Connect coding, research,
-              testing, debugging, and mentoring to verifiable evidence so every
-              student team member is reviewed fairly.
-            </p>
-            <div className={s.buttons}>
-              <Link className={s.primary} href={dashboardHref}>
-                <span>
-                  {role
-                    ? `Open ${userName ? userName.split(" ")[0] + "'s " : ""}dashboard`
-                    : "Explore workspace"}
-                </span>
-                <ArrowRight size={18} />
-              </Link>
-              <a className={s.secondary} href="#example">
-                <CirclePlay size={18} />
-                <span>See sample record</span>
-              </a>
-            </div>
-          </div>
-          <div className={s.heroVisual}>
-            <Image
-              src="/landing/team.webp"
-              alt="Three students comparing code, research notes, and a testing checklist"
-              width={1350}
-              height={1066}
-              priority
-              unoptimized
-            />
-          </div>
-        </section>
+      <main className="flex-1">
+        {/* SECTION 1: Full-Width Top Banner with Deep Teal-Slate Overlay & Wavy Bottom Divider */}
+        <section className="relative overflow-hidden bg-slate-950">
+          <Image
+            src="/banner.png"
+            alt="Student project desk with laptop, notebook, and analytics charts"
+            fill
+            priority
+            unoptimized
+            className="object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-teal-950/75 to-slate-900/65"
+          />
 
-        <section id="how" className={s.how}>
-          <div className={s.wrap}>
-            <h2>How GroupProof works</h2>
-            <div className={s.steps}>
-              {steps.map(([Icon, title, copy]) => (
-                <article key={title}>
-                  <div className={s.stepIcon}>
-                    <Icon size={22} strokeWidth={1.85} />
-                  </div>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-28 sm:pt-24 sm:pb-36">
+            <div className="max-w-3xl space-y-5">
+              <h1 className="text-5xl md:text-6xl font-bold tracking-tight text-white">
+                Group-Proof
+              </h1>
+              <p className="text-xl md:text-2xl font-medium text-teal-200">
+                Every role counts. Every effort shows.
+              </p>
+              <p className="text-sm sm:text-base text-slate-200/95 leading-relaxed max-w-2xl">
+                Group-Proof tracks every contribution in student group
+                projects—not just GitHub commits. Log research, documentation,
+                testing, and behind-the-scenes mentoring with verifiable proof,
+                automated workload-imbalance alerts, and role-separated viva
+                prep.
+              </p>
 
-        <section id="example" className={`${s.wrap} ${s.demo}`}>
-          <div>
-            <div className={s.kicker}>
-              <span />
-              Illustrative sample
-            </div>
-            <h2>One project, many ways to contribute</h2>
-            <p>
-              Preview example entries modeled on the Smart Campus Energy Monitor
-              fictional demo project.
-            </p>
-            <div
-              className={s.filters}
-              role="group"
-              aria-label="Sample contribution category"
-            >
-              {examples.map(({ label, icon: Icon }, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={index === i}
-                  onClick={() => setIndex(i)}
-                >
-                  <Icon size={15} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <article className={s.record} aria-live="polite">
-            <div className={s.recordTop}>
-              <div className={s.by}>
-                <span>
-                  {item.name
-                    .split(" ")
-                    .map((v) => v[0])
-                    .join("")}
-                </span>
-                <div>
-                  <div className={s.byName}>{item.name}</div>
-                  <div className={s.bySub}>Illustrative project entry</div>
-                </div>
+              {/* 3 Minimal Pillar Pills */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                {pillars.map(({ label, icon: Icon }) => (
+                  <span
+                    key={label}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold text-teal-100 bg-white/10 border border-teal-200/25 backdrop-blur-sm hover:bg-white/15 hover:border-teal-200/45 transition-all duration-200"
+                  >
+                    <Icon className="w-3.5 h-3.5 text-teal-300" />
+                    <span>{label}</span>
+                  </span>
+                ))}
               </div>
-              <span className={s.badge}>
-                {item.badge === "Invisible Work" && <Sparkles size={11} />}
-                {item.badge}
-              </span>
+
+              {role && (
+                <div className="pt-2">
+                  <Link
+                    href={dashboardHref}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-teal-600 text-white hover:bg-teal-500 hover:shadow-lg active:scale-[0.98] transition-all duration-200 cursor-pointer"
+                  >
+                    <span>Open Dashboard Access</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              )}
             </div>
-            <h3>{item.title}</h3>
-            <p>{item.work}</p>
-            <div className={s.evidence}>
-              <CheckCheck size={17} />
-              <span>{item.evidence}</span>
-            </div>
-            <hr />
-            <div className={s.vivaLabel}>Sample practice viva prompt</div>
-            <p className={s.vivaQuestion}>{item.question}</p>
-          </article>
+          </div>
+
+          {/* Smooth Wavy SVG Divider into Section 2 */}
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none"
+          >
+            <svg
+              viewBox="0 0 1440 96"
+              preserveAspectRatio="none"
+              className="w-full h-12 sm:h-16 md:h-20 block fill-[#f6f7f5] dark:fill-[#0b100f]"
+            >
+              <path d="M0,48 C240,96 480,96 720,54 C960,12 1200,12 1440,56 L1440,96 L0,96 Z" />
+            </svg>
+          </div>
         </section>
 
-        <section id="faq" className={`${s.wrap} ${s.faq}`}>
-          <h2>Common questions</h2>
-          {faq.map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                <span>{q}</span>
-                <Plus size={18} />
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
+        {/* SECTION 2: Visual Left + Story & 2x2 Feature Grid Right */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Column: Collaboration Illustration with Soft Teal Backdrop Glow */}
+            <div className="lg:col-span-5 relative flex justify-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-full bg-teal-500/15 dark:bg-teal-400/15 blur-2xl"
+              />
+              <div className="relative w-full max-w-md rounded-2xl shadow-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-teal-600/45 dark:hover:border-teal-400/45 hover:shadow-xl transition-all duration-300">
+                <Image
+                  src="/team-illustration.png"
+                  alt="Three students collaborating across coding, research notes, and a verification checklist"
+                  width={1024}
+                  height={800}
+                  unoptimized
+                  className="w-full h-auto block"
+                />
+              </div>
+            </div>
+
+            {/* Right Column: Pull-Quote Headline + Story + 2x2 Feature Grid */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="space-y-3">
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-tight">
+                  &ldquo;See all the work, not just the commits.&rdquo;
+                </h2>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Group-Proof gives teammates fair credit for research,
+                  debugging, slides, and coordination while giving teachers an
+                  evidence-backed audit view without guesswork.
+                </p>
+              </div>
+
+              <div
+                data-tour-id="tour-workspace"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+              >
+                {featureGrid.map(({ title, description, icon: Icon }) => (
+                  <article
+                    key={title}
+                    className="group rounded-xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-4 space-y-2 hover:border-teal-600/50 dark:hover:border-teal-400/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                  >
+                    <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-teal-600/10 text-[#0f766e] dark:text-teal-400 border border-teal-600/20 group-hover:bg-[#0f766e] group-hover:text-white transition-colors duration-200">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {description}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3: Common Questions (FAQ) Accordion */}
+        <section
+          id="faq"
+          className="border-t border-slate-200/80 dark:border-slate-800 bg-[#ebf0ed]/60 dark:bg-[#101816]/80 py-14 sm:py-16"
+        >
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 space-y-6">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-center text-slate-900 dark:text-slate-50">
+              Common questions
+            </h2>
+            <div className="rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white dark:bg-slate-900/90 divide-y divide-slate-200/80 dark:divide-slate-800 px-5 sm:px-6 shadow-xs">
+              {faq.map(([q, a]) => (
+                <details key={q} className="group">
+                  <summary className="flex items-center justify-between gap-4 py-4 text-sm font-semibold text-slate-900 dark:text-slate-100 cursor-pointer list-none hover:text-[#0f766e] dark:hover:text-teal-400 transition-colors">
+                    <span>{q}</span>
+                    <Plus className="w-4 h-4 text-[#0f766e] dark:text-teal-400 shrink-0 transition-transform duration-200 group-open:rotate-45" />
+                  </summary>
+                  <p className="pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className={`${s.wrap} ${s.footer}`}>
-        <div className={s.footerBrand}>
-          <BrandLogo />
-          <span className={s.footerTagline}>
-            Every role counts. Every effort shows.
-          </span>
+      {/* Minimal Footer */}
+      <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-[#f6f7f5] dark:bg-[#0b100f]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <BrandLogo />
+            <span className="text-xs text-slate-500 dark:text-slate-400 sm:border-l sm:border-slate-300 dark:sm:border-slate-700 sm:pl-3">
+              Every role counts. Every effort shows.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTourOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-teal-400/60 dark:hover:border-teal-500/50 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-700 dark:hover:text-teal-300 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            >
+              <Compass className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+              <span>Take Quick Tour</span>
+            </button>
+            <Link
+              href={dashboardHref}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 dark:text-slate-200 border border-transparent hover:border-teal-600/40 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-[#0f766e] dark:hover:text-teal-400 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+            >
+              <span>Open Dashboard</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
-        <Link className={s.footerCta} href={dashboardHref}>
-          <span>{role ? "Open dashboard" : "Enter GroupProof"}</span>
-          <ArrowRight size={16} />
-        </Link>
       </footer>
-
-      {/* Bottom-Right Sign In & Sign Up Floating Action Cluster with Hover Tooltips */}
-      <div
-        className="fixed bottom-5 right-5 z-30 flex items-center gap-2.5 p-1.5 rounded-xl border border-[#d5dcd8] dark:border-[#253330] bg-white/95 dark:bg-[#121a18]/95 backdrop-blur-md shadow-lg"
-        aria-label="Account access"
-      >
-        <div className="relative group">
-          <div
-            role="tooltip"
-            className="pointer-events-none absolute bottom-full right-0 mb-2.5 w-max max-w-[230px] rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#102420] dark:bg-[#eef3f1] px-2.5 py-1.5 text-[11px] font-medium text-white dark:text-[#102420] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200"
-          >
-            Sign in if you already have an account
-          </div>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
-          >
-            <LogIn className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-            <span>Sign In</span>
-          </Link>
-        </div>
-
-        <div className="relative group">
-          <div
-            role="tooltip"
-            className="pointer-events-none absolute bottom-full right-0 mb-2.5 w-max max-w-[230px] rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#102420] dark:bg-[#eef3f1] px-2.5 py-1.5 text-[11px] font-medium text-white dark:text-[#102420] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200"
-          >
-            Sign up if you want to create a new account
-          </div>
-          <Link
-            href="/register"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0f766e] text-white border border-[#0f766e] hover:bg-[#0b5d56] hover:border-[#0b5d56] hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Sign Up</span>
-          </Link>
-        </div>
-      </div>
     </div>
   );
 }
