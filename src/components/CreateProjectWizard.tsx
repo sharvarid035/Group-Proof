@@ -129,18 +129,18 @@ export function CreateProjectWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-project-title"
     >
-      <div className="w-full max-w-2xl rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] shadow-xl my-8">
-        <div className="px-6 py-4 border-b border-[#d5dcd8] dark:border-[#253330] flex items-center justify-between">
+      <div className="w-full max-w-2xl rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl my-8 overflow-hidden">
+        <div className="px-6 py-4 bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-teal-100">
               {createdProject ? "Project Ready" : "Create New Project"}
             </p>
-            <h2 id="create-project-title" className="text-base font-semibold">
+            <h2 id="create-project-title" className="text-base font-bold">
               {createdProject
                 ? createdProject.name
                 : "Configure Domains & Secure Invite Codes"}
@@ -150,7 +150,7 @@ export function CreateProjectWizard({
             type="button"
             onClick={handleResetAndClose}
             aria-label="Close create project dialog"
-            className="p-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:bg-[#eff2f0] dark:hover:bg-[#192422] cursor-pointer"
+            className="p-1.5 rounded-lg bg-white/15 border border-white/25 text-white hover:bg-white/25 active:scale-[0.98] transition-all duration-200 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -404,7 +404,7 @@ export function CreateProjectWizard({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 text-white hover:from-teal-600 hover:to-teal-500 shadow-sm hover:shadow-md active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
               >
                 {loading ? "Creating..." : "Create Project & Codes"}
               </button>

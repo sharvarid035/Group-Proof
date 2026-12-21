@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 import { resetDatabaseForTests } from "../src/lib/db/sqlite";
 import { repository } from "../src/lib/db/repository";
-import { ensureDemoSeeded, resetSeedFlagForTests } from "../src/lib/db/seed";
+import {
+  ensureDemoAccountsProvisioned,
+  ensureDemoSeeded,
+  resetSeedFlagForTests,
+} from "../src/lib/db/seed";
 import { evaluateRedZones } from "../src/lib/domain/redzone";
 import { computeProjectAnalytics } from "../src/lib/domain/analytics";
 import {
@@ -186,5 +190,65 @@ describe("GroupProof core domain, persistence, and role separation", () => {
     });
     assert.equal(teacherAudit.mode, "teacher_audit");
     assert.equal(teacherAudit.studentAssessments.length, 4);
+  });
+
+  it("provisions fictional demo accounts even when existing non-demo projects exist", () => {
+    const legacy = repository.upsertUserSession({
+      name: "Existing Student",
+      email: "existing@college.edu",
+      role: "student",
+      isDemo: false,
+    });
+    repository.createProject({
+      name: "Existing Non-Demo Project",
+      description: "Simulates an upgraded v1 database before demo login",
+      teamSize: 2,
+      domains: ["Coding", "Research"],
+      createdBy: legacy.id,
+    });
+
+    // ensureDemoSeeded records skipped_existing_data without creating demo users
+    ensureDemoSeeded();
+    assert.equal(repository.listDemoUsers().length, 0);
+
+    // ensureDemoAccountsProvisioned recovers cleanly for /api/auth/demo
+    ensureDemoAccountsProvisioned();
+    const demoUsers = repository.listDemoUsers();
+    assert.ok(demoUsers.some((u) => u.role === "student"));
+    assert.ok(demoUsers.some((u) => u.role === "teacher"));
+
+    const demoStudent = demoUsers.find((u) => u.role === "student")!;
+    const demoProjects = repository.listProjectsForStudent(demoStudent.id);
+    assert.ok(demoProjects.length >= 1);
+  });
+
+  it("rejects duplicate normalized emails without overwriting hashed credentials", () => {
+    const created = repository.createUserWithPassword({
+      name: "Sneha Patil",
+      email: "  SNEHA@college.edu ",
+      password: "strong-password-1",
+      role: "student",
+    });
+    assert.equal(created.email, "sneha@college.edu");
+
+    assert.throws(
+      () =>
+        repository.createUserWithPassword({
+          name: "Imposter Name",
+          email: "sneha@COLLEGE.edu",
+          password: "other-password-2",
+          role: "student",
+        }),
+      /EMAIL_EXISTS/
+    );
+
+    assert.equal(
+      repository.authenticateUserWithPassword("sneha@college.edu", "strong-password-1").ok,
+      true
+    );
+    assert.equal(
+      repository.authenticateUserWithPassword("sneha@college.edu", "other-password-2").ok,
+      false
+    );
   });
 });

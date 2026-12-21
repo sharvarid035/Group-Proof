@@ -403,6 +403,170 @@ export function ensureDemoSeeded(): void {
   seededThisProcess = true;
 }
 
+/**
+ * Guarantees that fictional `is_demo = 1` Student & Teacher accounts and at least
+ * one clean, judge-ready demo project exist when `/api/auth/demo` is triggered —
+ * even if the local database was previously upgraded from v1 (where legacy users
+ * had `is_demo = 0` and `demo_seed_v1_applied` was marked `skipped_existing_data`).
+ */
+export function ensureDemoAccountsProvisioned(): void {
+  ensureDemoSeeded();
+
+  const existingDemoUsers = repository.listDemoUsers();
+  const hasDemoStudent = existingDemoUsers.some((u) => u.role === "student");
+  const hasDemoTeacher = existingDemoUsers.some((u) => u.role === "teacher");
+  if (hasDemoStudent && hasDemoTeacher) {
+    return;
+  }
+
+  const db = getDatabase();
+
+  const aarav = repository.upsertUserSession({
+    name: "Aarav Mehta",
+    email: "aarav@demo.groupproof.local",
+    role: "student",
+    isDemo: true,
+  });
+  const riya = repository.upsertUserSession({
+    name: "Riya Nair",
+    email: "riya@demo.groupproof.local",
+    role: "student",
+    isDemo: true,
+  });
+  const kabir = repository.upsertUserSession({
+    name: "Kabir Sharma",
+    email: "kabir@demo.groupproof.local",
+    role: "student",
+    isDemo: true,
+  });
+  const rohan = repository.upsertUserSession({
+    name: "Rohan Kulkarni",
+    email: "rohan@demo.groupproof.local",
+    role: "student",
+    isDemo: true,
+  });
+  const prof = repository.upsertUserSession({
+    name: "Prof. Ananya Deshmukh",
+    email: "deshmukh@demo.groupproof.local",
+    role: "teacher",
+    isDemo: true,
+  });
+
+  // Create a clean, concise showcase project if the demo student has no project yet
+  const studentProjects = repository.listProjectsForStudent(aarav.id);
+  if (studentProjects.length === 0) {
+    const showcaseId = "prj_demo_campus_showcase";
+    const existingShowcase = repository.getProjectById(showcaseId);
+
+    if (!existingShowcase) {
+      const now = daysAgoIso(18, 10);
+      db.prepare(
+        `INSERT INTO projects (
+          id, name, description, team_size, domains_json,
+          student_invite_code, teacher_share_code, created_by, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
+        showcaseId,
+        "Smart Campus Energy Monitor (Demo)",
+        "IoT & analytics dashboard tracking classroom energy usage, anomaly alerts, and automated lab shutdowns.",
+        4,
+        JSON.stringify(["Coding", "Research", "Documentation", "Testing"]),
+        "GP-7314",
+        "TCH-8420",
+        aarav.id,
+        now
+      );
+
+      db.prepare(
+        `INSERT OR IGNORE INTO invitation_codes (
+          id, project_id, code, role, created_by, expires_at, revoked_at, max_uses, use_count, created_at
+        ) VALUES (?, ?, ?, 'student', ?, NULL, NULL, NULL, 0, ?)`
+      ).run(generateId("inv"), showcaseId, "GP-7314", aarav.id, now);
+
+      db.prepare(
+        `INSERT OR IGNORE INTO invitation_codes (
+          id, project_id, code, role, created_by, expires_at, revoked_at, max_uses, use_count, created_at
+        ) VALUES (?, ?, ?, 'teacher', ?, NULL, NULL, NULL, 0, ?)`
+      ).run(generateId("inv"), showcaseId, "TCH-8420", aarav.id, now);
+
+      repository.joinProjectAsStudent(showcaseId, aarav.id, ["Coding", "Testing"], "leader");
+      repository.joinProjectAsStudent(showcaseId, riya.id, ["Research", "Documentation"]);
+      repository.joinProjectAsStudent(showcaseId, kabir.id, ["Testing", "Coding"]);
+      repository.joinProjectAsStudent(showcaseId, rohan.id, ["Research", "Documentation"]);
+      repository.linkProjectToTeacher(showcaseId, prof.id, true, aarav.id);
+
+      // 5 concise contributions: 4 by Aarav (80% -> Red Zone overload), 1 invisible mentoring by Kabir
+      const d1 = repository.createContribution({
+        projectId: showcaseId,
+        authorId: aarav.id,
+        title: "Built REST telemetry ingestion API & SQLite store",
+        description: "Created normalized sensor ingestion routes and alert audit tables.",
+        domain: "Coding",
+        evidenceType: "github_pr",
+        evidenceUrl: "https://github.com/wce-team/energy-monitor/pull/1",
+        coContributorIds: [kabir.id],
+        createdAt: daysAgoIso(14, 11),
+      });
+      const d2 = repository.createContribution({
+        projectId: showcaseId,
+        authorId: riya.id,
+        title: "Literature survey & SRS architecture documentation",
+        description: "Compared anomaly thresholds across 6 papers and authored system ERD.",
+        domain: "Research",
+        evidenceType: "offline_research",
+        evidenceUrl: "https://docs.google.com/document/d/campus-energy-srs",
+        createdAt: daysAgoIso(10, 15),
+      });
+      const d3 = repository.createContribution({
+        projectId: showcaseId,
+        authorId: aarav.id,
+        title: "Debugging Session: Fixed SQLite batch write contention",
+        description: "Enabled WAL mode and grouped sensor writes inside single transactions.",
+        domain: "Testing",
+        evidenceType: "debugging_session",
+        coContributorIds: [kabir.id],
+        createdAt: daysAgoIso(6, 17),
+      });
+      repository.createContribution({
+        projectId: showcaseId,
+        authorId: aarav.id,
+        title: "Implemented classroom spike detector & override UI",
+        description: "Added 15-minute threshold detection and faculty lab override controls.",
+        domain: "Coding",
+        evidenceType: "github_pr",
+        evidenceUrl: "https://github.com/wce-team/energy-monitor/pull/9",
+        createdAt: daysAgoIso(3, 14),
+      });
+      repository.createContribution({
+        projectId: showcaseId,
+        authorId: aarav.id,
+        title: "Added automated API regression tests & defense slides",
+        description: "Verified validation edge cases and prepared architecture walkthrough deck.",
+        domain: "Documentation",
+        evidenceType: "document_slide",
+        evidenceUrl: "https://docs.google.com/presentation/d/energy-monitor-viva",
+        createdAt: daysAgoIso(1, 16),
+      });
+
+      repository.upsertPeerConfirmation({
+        contributionId: d1.id,
+        userId: riya.id,
+        status: "confirm",
+      });
+      repository.upsertPeerConfirmation({
+        contributionId: d2.id,
+        userId: aarav.id,
+        status: "confirm",
+      });
+      repository.upsertPeerConfirmation({
+        contributionId: d3.id,
+        userId: kabir.id,
+        status: "confirm",
+      });
+    }
+  }
+}
+
 export function resetSeedFlagForTests(): void {
   seededThisProcess = false;
 }

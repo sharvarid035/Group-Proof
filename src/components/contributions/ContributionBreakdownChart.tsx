@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Check,
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
   Flag,
-  Info,
   Sparkles,
   Users,
   X,
@@ -54,13 +55,108 @@ function formatUtcDate(iso: string): string {
 
 type DateRangePreset = "all" | "7d" | "14d" | "30d";
 
+interface DropdownOption {
+  value: string;
+  label: string;
+}
+
+function FilterDropdown({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: DropdownOption[];
+  onChange: (nextValue: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const currentLabel =
+    options.find((opt) => opt.value === value)?.label ?? options[0]?.label ?? "";
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-sm hover:border-teal-400/70 dark:hover:border-teal-500/60 active:scale-[0.98] transition-all duration-200 cursor-pointer"
+      >
+        <span className="truncate max-w-[150px]">{currentLabel}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+            open ? "rotate-180 text-teal-600 dark:text-teal-400" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="absolute right-0 mt-1.5 min-w-[185px] max-h-60 overflow-y-auto z-30 rounded-xl shadow-lg border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 space-y-0.5"
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                  active
+                    ? "bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-semibold"
+                    : "text-slate-700 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300"
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && (
+                  <Check className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Stacked horizontal contribution breakdown chart.
- * - One bar per student, colored by contribution domain.
- * - Supports all custom domains with deterministic palette mapping.
- * - Uses stable userId keys everywhere (never display names).
- * - Credit units: 1.0 primary author + 0.5 co-contributor/mentor shout-out (see D008).
- * - Activity records are evidence signals only — never effort, grades, or misconduct proof.
+ * Displays pure visual color proportions across active domains.
+ * Clicking any colored segment opens its verified evidence provenance panel.
  */
 export function ContributionBreakdownChart({
   domains,
@@ -144,8 +240,6 @@ export function ContributionBreakdownChart({
           );
           return {
             domain,
-            authoredCount: authored.length,
-            coContribCount: coContrib.length,
             weighted,
             contributionIds,
             color: domainColorMap.get(domain) ?? "#0f766e",
@@ -154,50 +248,34 @@ export function ContributionBreakdownChart({
         .filter((seg) => seg.weighted > 0);
 
       const totalWeighted = segments.reduce((sum, s) => sum + s.weighted, 0);
-      const totalAuthored = segments.reduce((sum, s) => sum + s.authoredCount, 0);
-      const totalCoContrib = segments.reduce(
-        (sum, s) => sum + s.coContribCount,
-        0
-      );
 
       return {
         member,
         segments,
         totalWeighted,
-        totalAuthored,
-        totalCoContrib,
       };
     });
-  }, [visibleMembers, allDomains, selectedDomain, filteredContributions, domainColorMap]);
+  }, [
+    visibleMembers,
+    allDomains,
+    selectedDomain,
+    filteredContributions,
+    domainColorMap,
+  ]);
 
-  const maxRowCredits = Math.max(
+  const maxRowVolume = Math.max(
     1,
     ...memberRows.map((r) => r.totalWeighted)
   );
-  const teamTotalWeighted = memberRows.reduce(
-    (sum, r) => sum + r.totalWeighted,
-    0
-  );
-  const teamTotalAuthored = memberRows.reduce(
-    (sum, r) => sum + r.totalAuthored,
-    0
-  );
 
-  const domainLegendTotals = useMemo(() => {
+  const domainLegendItems = useMemo(() => {
     return allDomains
       .filter((d) => selectedDomain === "all" || d === selectedDomain)
-      .map((domain) => {
-        const totalUnits = memberRows.reduce((sum, r) => {
-          const seg = r.segments.find((s) => s.domain === domain);
-          return sum + (seg?.weighted ?? 0);
-        }, 0);
-        return {
-          domain,
-          color: domainColorMap.get(domain) ?? "#0f766e",
-          totalUnits,
-        };
-      });
-  }, [allDomains, selectedDomain, memberRows, domainColorMap]);
+      .map((domain) => ({
+        domain,
+        color: domainColorMap.get(domain) ?? "#0f766e",
+      }));
+  }, [allDomains, selectedDomain, domainColorMap]);
 
   const provenanceItems = useMemo(() => {
     if (!provenance) return [];
@@ -205,116 +283,104 @@ export function ContributionBreakdownChart({
     return filteredContributions.filter((c) => allowed.has(c.id));
   }, [provenance, filteredContributions]);
 
+  const memberOptions: DropdownOption[] = [
+    { value: "all", label: `All Members (${members.length})` },
+    ...members.map((m) => ({ value: m.userId, label: m.userName })),
+  ];
+
+  const domainOptions: DropdownOption[] = [
+    { value: "all", label: `All Domains (${allDomains.length})` },
+    ...allDomains.map((d) => ({ value: d, label: d })),
+  ];
+
+  const dateOptions: DropdownOption[] = [
+    { value: "all", label: "All time" },
+    { value: "7d", label: "Last 7 days" },
+    { value: "14d", label: "Last 14 days" },
+    { value: "30d", label: "Last 30 days" },
+  ];
+
   return (
-    <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-5">
-      {/* Header & Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#d5dcd8] dark:border-[#253330] pb-3.5">
+    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-5 shadow-sm hover:shadow-md transition-all duration-200">
+      {/* Header & Custom Dropdown Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-4">
         <div>
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             Contribution Distribution by Domain
           </h3>
-          <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-            Stacked horizontal bars per student. Click any colored segment to
-            inspect linked evidence and verification status.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Visual domain proportions per member. Click any colored segment to
+            verify the underlying evidence.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="sr-only" htmlFor="contrib-member-filter">
-            Filter by member
-          </label>
-          <select
-            id="contrib-member-filter"
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterDropdown
+            label="Filter by member"
             value={selectedMemberId}
-            onChange={(e) => {
-              setSelectedMemberId(e.target.value);
+            options={memberOptions}
+            onChange={(val) => {
+              setSelectedMemberId(val);
               setProvenance(null);
             }}
-            className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-xs"
-          >
-            <option value="all">All Members ({members.length})</option>
-            {members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.userName}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="contrib-domain-filter">
-            Filter by domain
-          </label>
-          <select
-            id="contrib-domain-filter"
+          />
+          <FilterDropdown
+            label="Filter by domain"
             value={selectedDomain}
-            onChange={(e) => {
-              setSelectedDomain(e.target.value);
+            options={domainOptions}
+            onChange={(val) => {
+              setSelectedDomain(val);
               setProvenance(null);
             }}
-            className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-xs"
-          >
-            <option value="all">All Domains ({allDomains.length})</option>
-            {allDomains.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="contrib-range-filter">
-            Filter by date range
-          </label>
-          <select
-            id="contrib-range-filter"
+          />
+          <FilterDropdown
+            label="Filter by date range"
             value={dateRange}
-            onChange={(e) => {
-              setDateRange(e.target.value as DateRangePreset);
+            options={dateOptions}
+            onChange={(val) => {
+              setDateRange(val as DateRangePreset);
               setProvenance(null);
             }}
-            className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-xs"
-          >
-            <option value="all">All time</option>
-            <option value="7d">Last 7 days</option>
-            <option value="14d">Last 14 days</option>
-            <option value="30d">Last 30 days</option>
-          </select>
+          />
         </div>
       </div>
 
-      {/* Domain Color Legend */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
-        {domainLegendTotals.map((item) => (
-          <button
-            key={item.domain}
-            type="button"
-            onClick={() =>
-              setSelectedDomain(
-                selectedDomain === item.domain ? "all" : item.domain
-              )
-            }
-            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border transition-colors cursor-pointer ${
-              selectedDomain === item.domain
-                ? "border-[#0f766e] bg-[#0f766e]/10 font-semibold"
-                : "border-transparent hover:border-[#d5dcd8] dark:hover:border-[#253330]"
-            }`}
-          >
-            <span
-              className="w-2.5 h-2.5 rounded-[2px] shrink-0"
-              style={{ backgroundColor: item.color }}
-            />
-            <span>{item.domain}</span>
-            <span className="font-mono text-[#4b5f5a] dark:text-[#98aca7]">
-              ({item.totalUnits.toFixed(item.totalUnits % 1 === 0 ? 0 : 1)})
-            </span>
-          </button>
-        ))}
+      {/* Clean Domain Color Legend (Dots + Names Only) */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {domainLegendItems.map((item) => {
+          const isSelected = selectedDomain === item.domain;
+          return (
+            <button
+              key={item.domain}
+              type="button"
+              onClick={() =>
+                setSelectedDomain(isSelected ? "all" : item.domain)
+              }
+              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full border active:scale-[0.98] transition-all duration-200 cursor-pointer ${
+                isSelected
+                  ? "border-teal-600/60 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 font-semibold"
+                  : "border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-teal-400/60 hover:bg-teal-50/50 dark:hover:bg-teal-950/40"
+              }`}
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
+                style={{ backgroundColor: item.color }}
+              />
+              <span>{item.domain}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Stacked Horizontal Bars */}
+      {/* Softly Elevated Proportion Bars (Zero Numbers) */}
       {filteredContributions.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] py-10 px-4 text-center space-y-1">
-          <p className="text-sm font-medium">No contributions match these filters</p>
-          <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-            Try expanding the date range or switching back to all domains and members.
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 py-10 px-4 text-center space-y-1">
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+            No contributions match these filters
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Try expanding the date range or switching back to all domains and
+            members.
           </p>
         </div>
       ) : (
@@ -322,49 +388,25 @@ export function ContributionBreakdownChart({
           {memberRows.map((row) => {
             const barWidthPct =
               row.totalWeighted > 0
-                ? Math.max(4, (row.totalWeighted / maxRowCredits) * 100)
-                : 0;
-            const authoredShare =
-              teamTotalAuthored > 0
-                ? Math.round((row.totalAuthored / teamTotalAuthored) * 100)
-                : 0;
-            const weightedShare =
-              teamTotalWeighted > 0
-                ? Math.round((row.totalWeighted / teamTotalWeighted) * 100)
+                ? Math.max(6, (row.totalWeighted / maxRowVolume) * 100)
                 : 0;
 
             return (
               <div key={row.member.userId} className="space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-semibold truncate">
-                      {row.member.userName}
-                    </span>
-                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm border border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7]">
-                      {row.member.memberRole}
-                    </span>
-                  </div>
-                  <div className="font-mono text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
-                    <span className="text-[#102420] dark:text-[#eef3f1] font-semibold">
-                      {row.totalWeighted.toFixed(
-                        row.totalWeighted % 1 === 0 ? 0 : 1
-                      )}{" "}
-                      credits
-                    </span>{" "}
-                    ({row.totalAuthored} authored
-                    {row.totalCoContrib > 0
-                      ? ` + ${row.totalCoContrib} co-contrib`
-                      : ""}
-                    {" · "}
-                    {weightedShare}% weighted / {authoredShare}% authored)
-                  </div>
+                <div className="flex items-center gap-2 min-w-0 text-xs">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {row.member.userName}
+                  </span>
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                    {row.member.memberRole === "leader" ? "Team Leader" : "Member"}
+                  </span>
                 </div>
 
-                {/* Stacked Bar Track */}
-                <div className="w-full h-8 rounded-md bg-[#eff2f0] dark:bg-[#192422] border border-[#d5dcd8] dark:border-[#253330] overflow-hidden p-0.5">
+                {/* Rounded Pill Bar Track */}
+                <div className="w-full h-7 rounded-full bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden p-1 shadow-inner">
                   {row.totalWeighted > 0 ? (
                     <div
-                      className="h-full flex gap-[2px]"
+                      className="h-full flex gap-1"
                       style={{ width: `${barWidthPct}%` }}
                     >
                       {row.segments.map((seg) => {
@@ -391,27 +433,23 @@ export function ContributionBreakdownChart({
                             style={{
                               width: `${segPct}%`,
                               backgroundColor: seg.color,
+                              backgroundImage:
+                                "linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(0,0,0,0.06) 100%)",
                             }}
-                            title={`${row.member.userName} · ${seg.domain}: ${seg.weighted} credits (${seg.authoredCount} authored, ${seg.coContribCount} co-contrib). Click to inspect evidence.`}
-                            aria-label={`Inspect ${row.member.userName} contributions in ${seg.domain}: ${seg.weighted} credits`}
-                            className={`h-full rounded-[3px] min-w-[10px] text-[10px] font-mono text-white font-semibold flex items-center justify-center transition-opacity cursor-pointer hover:opacity-90 ${
-                              isSelected ? "ring-2 ring-offset-1 ring-[#102420] dark:ring-white" : ""
+                            title={`${row.member.userName} · ${seg.domain} (${seg.contributionIds.length} linked ${seg.contributionIds.length === 1 ? "entry" : "entries"}) — Click to verify`}
+                            aria-label={`Inspect ${row.member.userName} contributions in ${seg.domain}`}
+                            className={`h-full rounded-full min-w-[14px] shadow-sm cursor-pointer hover:brightness-105 hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 ${
+                              isSelected
+                                ? "ring-2 ring-offset-1 ring-slate-900 dark:ring-white"
+                                : ""
                             }`}
-                          >
-                            {segPct >= 14 ? (
-                              <span className="truncate px-1">
-                                {seg.weighted.toFixed(
-                                  seg.weighted % 1 === 0 ? 0 : 1
-                                )}
-                              </span>
-                            ) : null}
-                          </button>
+                          />
                         );
                       })}
                     </div>
                   ) : (
-                    <div className="h-full flex items-center px-2.5 text-[11px] font-mono text-[#4b5f5a] dark:text-[#98aca7]">
-                      0 logged credits in selected window
+                    <div className="h-full flex items-center px-3 text-[11px] text-slate-400 dark:text-slate-500">
+                      No contributions logged yet
                     </div>
                   )}
                 </div>
@@ -421,30 +459,15 @@ export function ContributionBreakdownChart({
         </div>
       )}
 
-      {/* Honest Methodology & Interpretation Note */}
-      <div className="flex items-start gap-2 pt-3 border-t border-[#d5dcd8] dark:border-[#253330] text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
-        <Info className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400 shrink-0 mt-0.5" />
-        <p>
-          <strong>Unit formula (D008):</strong> Primary authored entry ={" "}
-          <span className="font-mono">{CONTRIBUTION_WEIGHTS.author.toFixed(1)}</span>{" "}
-          credit; co-contributor / mentor shout-out ={" "}
-          <span className="font-mono">
-            {CONTRIBUTION_WEIGHTS.coContributor.toFixed(1)}
-          </span>{" "}
-          credit. Counts reflect recorded evidence only—not effort, quality,
-          misconduct, or academic grades.
-        </p>
-      </div>
-
       {/* Click-to-Verify Evidence Provenance Panel */}
       {provenance && (
-        <div className="rounded-md border border-[#0f766e] bg-[#f6f7f5] dark:bg-[#0b100f] p-4 space-y-3">
+        <div className="rounded-2xl border border-teal-500/40 bg-teal-50/50 dark:bg-teal-950/25 p-4 sm:p-5 space-y-3 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
+              <p className="text-[11px] font-mono uppercase tracking-wider text-teal-700 dark:text-teal-400 font-semibold">
                 Evidence Provenance
               </p>
-              <h4 className="text-sm font-semibold">
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {provenance.userName} — {provenance.domain} (
                 {provenanceItems.length}{" "}
                 {provenanceItems.length === 1 ? "entry" : "entries"})
@@ -454,13 +477,13 @@ export function ContributionBreakdownChart({
               type="button"
               onClick={() => setProvenance(null)}
               aria-label="Close evidence provenance panel"
-              className="p-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] cursor-pointer hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
+              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-[0.98] transition-all duration-200"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330] rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] overflow-hidden">
+          <div className="divide-y divide-slate-200/80 dark:divide-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             {provenanceItems.map((item) => {
               const meta = EVIDENCE_TYPE_META[item.evidenceType];
               const confirms = item.confirmations.filter(
@@ -479,29 +502,29 @@ export function ContributionBreakdownChart({
                 <div key={item.id} className="p-3.5 text-xs space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold text-[13px]">
+                      <span className="font-semibold text-[13px] text-slate-900 dark:text-slate-100">
                         {item.title}
                       </span>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm border border-[#d5dcd8] dark:border-[#253330]">
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
                         {meta?.shortLabel ?? item.evidenceType}
                       </span>
                       {item.isInvisibleWork && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                           <Sparkles className="w-2.5 h-2.5" /> Invisible Work
                         </span>
                       )}
                       {isCoContrib && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300 border border-[#0f766e]/25">
-                          <Users className="w-2.5 h-2.5" /> Shared credit (0.5 ·
-                          Author: {item.authorName})
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/25">
+                          <Users className="w-2.5 h-2.5" /> Co-contributor (Author:{" "}
+                          {item.authorName})
                         </span>
                       )}
                     </div>
-                    <span className="font-mono text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
+                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       {formatUtcDate(item.createdAt)}
                     </span>
                   </div>
-                  <p className="text-[#4b5f5a] dark:text-[#98aca7]">
+                  <p className="text-slate-600 dark:text-slate-400">
                     {item.description}
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -520,7 +543,7 @@ export function ContributionBreakdownChart({
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#0f766e] dark:text-teal-400 hover:underline font-mono text-[11px]"
+                        className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 hover:underline font-mono text-[11px]"
                       >
                         <span>Verify Artifact</span>
                         <ExternalLink className="w-3 h-3" />
