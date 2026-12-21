@@ -2,25 +2,52 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "DM Sans";
+  src: url("/landing/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/landing/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 @layer base {
   :root {
     color-scheme: light;
+    --gp-bg: #f6f7f5;
+    --gp-surface: #ffffff;
+    --gp-surface-muted: #eff2f0;
+    --gp-border: #d5dcd8;
+    --gp-ink: #102420;
+    --gp-muted: #4b5f5a;
+    --gp-accent: #0f766e;
+    --gp-accent-hover: #0b5d56;
   }
 
   .dark {
     color-scheme: dark;
+    --gp-bg: #0b100f;
+    --gp-surface: #121a18;
+    --gp-surface-muted: #192422;
+    --gp-border: #253330;
+    --gp-ink: #eef3f1;
+    --gp-muted: #98aca7;
+    --gp-accent: #2dd4bf;
+    --gp-accent-hover: #14b8a6;
   }
 
   body {
-    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #f7f7f5;
-    color: #111315;
+    font-family: "DM Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--gp-bg);
+    color: var(--gp-ink);
     -webkit-font-smoothing: antialiased;
-  }
-
-  .dark body {
-    background-color: #0b0d10;
-    color: #f1f3f5;
   }
 
   code,

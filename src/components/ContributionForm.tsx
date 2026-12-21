@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { PlusCircle, Sparkles, Users } from "lucide-react";
+import { CheckCircle2, PlusCircle, Sparkles, Users } from "lucide-react";
 import {
   EVIDENCE_TYPE_META,
   type Contribution,
   type EvidenceType,
   type ProjectMember,
 } from "@/types/domain";
+import { isSafeHttpUrl } from "@/lib/security/validation";
 
 interface ContributionFormProps {
   projectId: string;
@@ -49,6 +50,7 @@ export function ContributionForm({
   const [classifying, setClassifying] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const teammates = members.filter((m) => m.userId !== currentUserId);
 
@@ -60,11 +62,12 @@ export function ContributionForm({
 
   const handleAiClassify = async () => {
     if (!title.trim() && !description.trim()) {
-      setError("Enter a title or description before running AI classification.");
+      setError("Enter a title or description before running auto-classification.");
       return;
     }
     setClassifying(true);
     setError(null);
+    setSuccess(null);
     try {
       const res = await fetch("/api/ai/classify", {
         method: "POST",
@@ -92,10 +95,10 @@ export function ContributionForm({
           `[${data.classification.provider}] ${data.classification.rationale}`
         );
       } else {
-        setError(data.error ?? "AI classification failed.");
+        setError(data.error ?? "Auto-classification failed.");
       }
     } catch {
-      setError("Unable to reach AI classification endpoint.");
+      setError("Unable to reach classification endpoint.");
     } finally {
       setClassifying(false);
     }
@@ -103,8 +106,16 @@ export function ContributionForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
+    setSuccess(null);
+
+    const trimmedUrl = evidenceUrl.trim();
+    if (trimmedUrl && !isSafeHttpUrl(trimmedUrl)) {
+      setError("Evidence URL must start with https:// or http://.");
+      return;
+    }
+
+    setSubmitting(true);
     try {
       const res = await fetch(`/api/projects/${projectId}/contributions`, {
         method: "POST",
@@ -114,9 +125,9 @@ export function ContributionForm({
           description,
           domain,
           evidenceType,
-          evidenceUrl,
+          evidenceUrl: trimmedUrl,
           coContributorIds: coContributors,
-          runAiClassification: true,
+          runAiClassification: false, // avoids redundant LLM latency on submit
         }),
       });
       const data = (await res.json()) as {
@@ -132,6 +143,7 @@ export function ContributionForm({
       setEvidenceUrl("");
       setCoContributors([]);
       setAiNote(null);
+      setSuccess(`Logged "${data.contribution.title}" successfully.`);
       onCreated(data.contribution);
     } catch {
       setError("Network error while logging contribution.");
@@ -145,52 +157,60 @@ export function ContributionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-5 space-y-4"
+      className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d6d9e0] dark:border-[#262b34] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#d5dcd8] dark:border-[#253330] pb-3">
         <div>
           <h3 className="text-sm font-semibold">Log Evidence or Invisible Work</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Record commits, docs, demos, failed experiments, debugging, or
-            mentoring shout-outs in any project domain.
+          <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+            Record deliverables, failed experiments, debugging, or mentoring in
+            any active project domain.
           </p>
         </div>
         <button
           type="button"
           onClick={handleAiClassify}
           disabled={classifying}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#0f766e]/40 bg-[#0f766e]/5 text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e]/10 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5 text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e]/10 cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>{classifying ? "Classifying..." : "AI Auto-Classify"}</span>
+          <span>{classifying ? "Classifying..." : "Suggest Category"}</span>
         </button>
       </div>
 
       {aiNote && (
-        <div className="p-2.5 text-xs border border-[#0f766e]/30 bg-[#0f766e]/5 text-[#0f766e] dark:text-teal-300">
+        <div className="p-2.5 text-xs rounded-md border border-[#0f766e]/30 bg-[#0f766e]/5 text-[#0f766e] dark:text-teal-300">
           {aiNote}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="sm:col-span-2">
-          <label className="block text-xs font-medium mb-1">Title</label>
+          <label htmlFor="contrib-title" className="block text-xs font-medium mb-1">
+            Title
+          </label>
           <input
+            id="contrib-title"
             type="text"
             required
+            minLength={3}
+            maxLength={180}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., Debugging Session: Fixed sensor batch lock or PR #18"
-            className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+            className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">Domain Tag</label>
+          <label htmlFor="contrib-domain" className="block text-xs font-medium mb-1">
+            Domain Tag
+          </label>
           <select
+            id="contrib-domain"
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+            className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
           >
             {domains.map((d) => (
               <option key={d} value={d}>
@@ -201,11 +221,14 @@ export function ContributionForm({
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">Evidence Type</label>
+          <label htmlFor="contrib-type" className="block text-xs font-medium mb-1">
+            Evidence Type
+          </label>
           <select
+            id="contrib-type"
             value={evidenceType}
             onChange={(e) => setEvidenceType(e.target.value as EvidenceType)}
-            className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+            className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
           >
             <optgroup label="Deliverable Evidence">
               {DELIVERABLE_TYPES.map((t) => (
@@ -225,7 +248,7 @@ export function ContributionForm({
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
         {selectedMeta.isInvisibleWork ? (
           <span className="text-amber-700 dark:text-amber-300 font-medium">
             Invisible Work Category:{" "}
@@ -235,41 +258,43 @@ export function ContributionForm({
       </p>
 
       <div>
-        <label className="block text-xs font-medium mb-1">
+        <label htmlFor="contrib-desc" className="block text-xs font-medium mb-1">
           Description & Concrete Outcome
         </label>
         <textarea
+          id="contrib-desc"
           required
           rows={2}
+          minLength={5}
+          maxLength={2000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="What did you build, test, investigate, or unblock? Mention specific files, findings, or metrics..."
-          className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+          placeholder="What did you build, test, investigate, or unblock?"
+          className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-medium mb-1">
-          Optional GitHub PR / Document / Video URL
+        <label htmlFor="contrib-url" className="block text-xs font-medium mb-1">
+          Optional Evidence URL (https:// or http://)
         </label>
         <input
+          id="contrib-url"
           type="url"
+          maxLength={2048}
           value={evidenceUrl}
           onChange={(e) => setEvidenceUrl(e.target.value)}
           placeholder="https://github.com/..."
-          className="w-full px-3 py-2 text-sm font-mono border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+          className="w-full px-3 py-2 text-sm font-mono rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
         />
       </div>
 
       {teammates.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <label className="flex items-center gap-1.5 text-xs font-medium">
+          <div className="flex items-center gap-1.5 text-xs font-medium">
             <Users className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-            <span>
-              Co-Contributor / Mentor Shout-Out (Share credit with teammates who
-              helped unblock)
-            </span>
-          </label>
+            <span>Co-Contributor Shout-Out (shares 0.5 credit unit)</span>
+          </div>
           <div className="flex flex-wrap gap-2">
             {teammates.map((tm) => {
               const checked = coContributors.includes(tm.userId);
@@ -278,10 +303,10 @@ export function ContributionForm({
                   key={tm.userId}
                   type="button"
                   onClick={() => toggleCoContributor(tm.userId)}
-                  className={`px-2.5 py-1 text-xs border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 text-xs rounded-md border transition-colors cursor-pointer ${
                     checked
                       ? "bg-[#0f766e] text-white border-[#0f766e]"
-                      : "border-[#d6d9e0] dark:border-[#262b34] hover:border-slate-400"
+                      : "border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e]"
                   }`}
                 >
                   {checked ? "✓ " : "+ "}
@@ -294,8 +319,21 @@ export function ContributionForm({
       )}
 
       {error && (
-        <div className="p-2.5 text-xs border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300">
+        <div
+          role="alert"
+          className="p-2.5 text-xs rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+        >
           {error}
+        </div>
+      )}
+
+      {success && (
+        <div
+          role="status"
+          className="p-2.5 text-xs rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>{success}</span>
         </div>
       )}
 
@@ -303,7 +341,7 @@ export function ContributionForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
         >
           <PlusCircle className="w-3.5 h-3.5" />
           <span>{submitting ? "Logging..." : "Log Contribution"}</span>

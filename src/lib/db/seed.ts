@@ -1,7 +1,11 @@
 import { getDatabase } from "./sqlite";
 import { repository } from "./repository";
+import { generateId } from "@/lib/auth/tokens";
+import { getAppMeta, setAppMeta } from "./repos/authRepo";
 
 let seededThisProcess = false;
+
+const DEMO_SEED_MARKER_KEY = "demo_seed_v1_applied";
 
 function daysAgoIso(days: number, hourOffset = 10): string {
   const d = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -10,49 +14,60 @@ function daysAgoIso(days: number, hourOffset = 10): string {
 }
 
 /**
- * Idempotently seeds the demo project ("Semester Mini-Project") on first launch
- * so every feature (multi-domain breakdown, invisible work, shared credit,
- * peer confirmations/flags, Red Zone warnings, and role-separated viva)
- * works immediately out of the box.
+ * Explicitly seeds the fictional demo project ("Smart Campus Energy Monitor").
+ * - Uses a persistent marker in `app_meta` so deleting projects will NOT trigger auto-reseeding.
+ * - Marks all demo accounts with `is_demo = 1` so real accounts are never mixed with demo login flows.
+ * - Normal HTTP requests should NOT call this directly; invoke via demo endpoint, CLI script, or tests.
  */
 export function ensureDemoSeeded(): void {
   if (seededThisProcess) return;
   const db = getDatabase();
+
+  if (getAppMeta(DEMO_SEED_MARKER_KEY)) {
+    seededThisProcess = true;
+    return;
+  }
 
   const existingProjects = db
     .prepare("SELECT COUNT(*) AS count FROM projects")
     .get() as { count: number };
 
   if (existingProjects.count > 0) {
+    setAppMeta(DEMO_SEED_MARKER_KEY, "skipped_existing_data");
     seededThisProcess = true;
     return;
   }
 
-  // Create 4 student demo users + 1 teacher demo user
+  // Create 4 fictional student demo users + 1 fictional teacher demo user
   const aarav = repository.upsertUserSession({
     name: "Aarav Mehta",
-    email: "aarav@college.edu",
+    email: "aarav@demo.groupproof.local",
     role: "student",
+    isDemo: true,
   });
   const riya = repository.upsertUserSession({
     name: "Riya Nair",
-    email: "riya@college.edu",
+    email: "riya@demo.groupproof.local",
     role: "student",
+    isDemo: true,
   });
   const kabir = repository.upsertUserSession({
     name: "Kabir Sharma",
-    email: "kabir@college.edu",
+    email: "kabir@demo.groupproof.local",
     role: "student",
+    isDemo: true,
   });
   const rohan = repository.upsertUserSession({
     name: "Rohan Kulkarni",
-    email: "rohan@college.edu",
+    email: "rohan@demo.groupproof.local",
     role: "student",
+    isDemo: true,
   });
   const prof = repository.upsertUserSession({
     name: "Prof. Ananya Deshmukh",
-    email: "deshmukh@college.edu",
+    email: "deshmukh@demo.groupproof.local",
     role: "teacher",
+    isDemo: true,
   });
 
   const projectId = "prj_semester_mini_demo";
@@ -82,11 +97,26 @@ export function ensureDemoSeeded(): void {
     now
   );
 
-  repository.joinProjectAsStudent(projectId, aarav.id, [
-    "Coding",
-    "Testing",
-    "Presentation",
-  ]);
+  // Register managed invitation codes for demo project (no expiry for convenient demo walkthrough)
+  db.prepare(
+    `INSERT OR IGNORE INTO invitation_codes (
+      id, project_id, code, role, created_by, expires_at, revoked_at, max_uses, use_count, created_at
+    ) VALUES (?, ?, ?, 'student', ?, NULL, NULL, NULL, 0, ?)`
+  ).run(generateId("inv"), projectId, "GP-4829", aarav.id, now);
+
+  db.prepare(
+    `INSERT OR IGNORE INTO invitation_codes (
+      id, project_id, code, role, created_by, expires_at, revoked_at, max_uses, use_count, created_at
+    ) VALUES (?, ?, ?, 'teacher', ?, NULL, NULL, NULL, 0, ?)`
+  ).run(generateId("inv"), projectId, "TCH-9012", aarav.id, now);
+
+  // Aarav is team leader; others are members
+  repository.joinProjectAsStudent(
+    projectId,
+    aarav.id,
+    ["Coding", "Testing", "Presentation"],
+    "leader"
+  );
   repository.joinProjectAsStudent(projectId, riya.id, [
     "Research",
     "Documentation",
@@ -101,11 +131,11 @@ export function ensureDemoSeeded(): void {
     "Testing",
   ]);
 
-  // Teacher linked via share code (never counted as a student member)
-  repository.linkProjectToTeacher(projectId, prof.id);
+  // Teacher linked as authorized faculty mentor (never counted as a student member)
+  repository.linkProjectToTeacher(projectId, prof.id, true, aarav.id);
 
   // Seed 16 realistic contributions across 4 weeks:
-  // Aarav: 10/16 (62.5%) -> triggers Overload Warning (> 60%)
+  // Aarav: 10/16 (62.5% authored) -> triggers Overload Warning (> 60%)
   // Rohan: 2 entries in weeks 1-2, 0 in last 2 weeks -> triggers Drop-off Warning
   const c1 = repository.createContribution({
     projectId,
@@ -180,7 +210,7 @@ export function ensureDemoSeeded(): void {
     createdAt: daysAgoIso(17, 18),
   });
 
-  const c7 = repository.createContribution({
+  repository.createContribution({
     projectId,
     authorId: aarav.id,
     title: "Built REST polling fallback with exponential backoff",
@@ -229,7 +259,7 @@ export function ensureDemoSeeded(): void {
     createdAt: daysAgoIso(8, 19),
   });
 
-  const c11 = repository.createContribution({
+  repository.createContribution({
     projectId,
     authorId: aarav.id,
     title: "Implemented role-based lab schedule overrides",
@@ -241,7 +271,7 @@ export function ensureDemoSeeded(): void {
     createdAt: daysAgoIso(6, 14),
   });
 
-  const c12 = repository.createContribution({
+  repository.createContribution({
     projectId,
     authorId: aarav.id,
     title: "Created end-to-end API regression test suite",
@@ -369,6 +399,7 @@ export function ensureDemoSeeded(): void {
     status: "confirm",
   });
 
+  setAppMeta(DEMO_SEED_MARKER_KEY, new Date().toISOString());
   seededThisProcess = true;
 }
 

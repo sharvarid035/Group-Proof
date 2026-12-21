@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Flag,
+  Lock,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import {
   type PeerConfirmation,
   type UserRole,
 } from "@/types/domain";
+import { isSafeHttpUrl } from "@/lib/security/validation";
 
 interface ActivityFeedProps {
   projectId: string;
@@ -25,6 +27,10 @@ interface ActivityFeedProps {
     contributionId: string,
     confirmations: PeerConfirmation[]
   ) => void;
+}
+
+function formatUtcTimestamp(iso: string): string {
+  return iso.slice(0, 16).replace("T", " ") + " UTC";
 }
 
 export function ActivityFeed({
@@ -41,7 +47,9 @@ export function ActivityFeed({
   const [domainFilter, setDomainFilter] = useState<string>("all");
   const [flaggingId, setFlaggingId] = useState<string | null>(null);
   const [flagNote, setFlagNote] = useState("");
+  const [flagConfidential, setFlagConfidential] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const filtered = contributions.filter((c) => {
     if (filterMode === "invisible" && !c.isInvisibleWork) return false;
@@ -58,41 +66,49 @@ export function ActivityFeed({
   const submitReview = async (
     contributionId: string,
     status: "confirm" | "flag" | "clear",
-    note?: string
+    note?: string,
+    isConfidential = false
   ) => {
     setBusyId(contributionId);
+    setError(null);
     try {
       const res = await fetch(
         `/api/projects/${projectId}/contributions/${contributionId}/confirm`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status, note }),
+          body: JSON.stringify({ status, note, isConfidential }),
         }
       );
       const data = (await res.json()) as {
         confirmations?: PeerConfirmation[];
+        error?: string;
       };
-      if (res.ok && data.confirmations) {
-        onReviewUpdated(contributionId, data.confirmations);
-        setFlaggingId(null);
-        setFlagNote("");
+      if (!res.ok || !data.confirmations) {
+        setError(data.error ?? "Unable to save peer review action.");
+        return;
       }
+      onReviewUpdated(contributionId, data.confirmations);
+      setFlaggingId(null);
+      setFlagNote("");
+      setFlagConfidential(false);
+    } catch {
+      setError("Network error while saving peer review action.");
     } finally {
       setBusyId(null);
     }
   };
 
   return (
-    <div className="border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-5 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#d6d9e0] dark:border-[#262b34] pb-3">
+    <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#d5dcd8] dark:border-[#253330] pb-3">
         <div>
           <h3 className="text-sm font-semibold">
-            Live Project Evidence Feed ({filtered.length})
+            Project Evidence Feed ({filtered.length})
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Timestamped activity across all domains with peer verification and
-            co-contributor shout-outs.
+          <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+            Recorded contributions across all domains with peer confirmations and
+            shared credit.
           </p>
         </div>
 
@@ -102,10 +118,10 @@ export function ActivityFeed({
               key={mode}
               type="button"
               onClick={() => setFilterMode(mode)}
-              className={`px-2.5 py-1 text-xs border cursor-pointer ${
+              className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer transition-colors ${
                 filterMode === mode
                   ? "bg-[#0f766e] text-white border-[#0f766e]"
-                  : "border-[#d6d9e0] dark:border-[#262b34]"
+                  : "border-[#d5dcd8] dark:border-[#253330] hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
               }`}
             >
               {mode === "all"
@@ -116,10 +132,14 @@ export function ActivityFeed({
             </button>
           ))}
 
+          <label className="sr-only" htmlFor="feed-domain-filter">
+            Filter feed by domain
+          </label>
           <select
+            id="feed-domain-filter"
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
-            className="px-2 py-1 text-xs border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]"
+            className="px-2 py-1 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
           >
             <option value="all">All Domains</option>
             {domains.map((d) => (
@@ -131,12 +151,21 @@ export function ActivityFeed({
         </div>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          className="p-2.5 text-xs rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+        >
+          {error}
+        </div>
+      )}
+
       {filtered.length === 0 ? (
-        <p className="text-xs text-slate-500 py-6 text-center">
+        <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] py-6 text-center">
           No contributions match the current filter.
         </p>
       ) : (
-        <div className="divide-y divide-[#d6d9e0] dark:divide-[#262b34] border border-[#d6d9e0] dark:border-[#262b34]">
+        <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330] rounded-md border border-[#d5dcd8] dark:border-[#253330] overflow-hidden">
           {filtered.map((item) => {
             const meta = EVIDENCE_TYPE_META[item.evidenceType];
             const confirms = item.confirmations.filter(
@@ -148,6 +177,10 @@ export function ActivityFeed({
             );
             const canPeerReview =
               viewerRole === "student" && item.authorId !== currentUserId;
+            const safeUrl =
+              item.evidenceUrl && isSafeHttpUrl(item.evidenceUrl)
+                ? item.evidenceUrl
+                : null;
 
             return (
               <div key={item.id} className="p-4 space-y-2.5 text-xs">
@@ -155,30 +188,33 @@ export function ActivityFeed({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{item.title}</span>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300 border border-[#0f766e]/30">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300 border border-[#0f766e]/25">
                         {item.domain}
                       </span>
-                      <span className="font-mono text-[10px] px-1.5 py-0.5 border border-[#d6d9e0] dark:border-[#262b34]">
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-sm border border-[#d5dcd8] dark:border-[#253330]">
                         {meta?.label ?? item.evidenceType}
                       </span>
                       {item.isInvisibleWork && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
                           <Sparkles className="w-2.5 h-2.5" /> Invisible Work
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-slate-500 font-mono">
-                      Logged by <span className="font-semibold text-slate-700 dark:text-slate-300">{item.authorName}</span> ·{" "}
-                      {new Date(item.createdAt).toLocaleString()}
+                    <p className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7] font-mono">
+                      Logged by{" "}
+                      <span className="font-semibold text-[#102420] dark:text-[#eef3f1]">
+                        {item.authorName}
+                      </span>{" "}
+                      · {formatUtcTimestamp(item.createdAt)}
                     </p>
                   </div>
 
-                  {item.evidenceUrl && (
+                  {safeUrl && (
                     <a
-                      href={item.evidenceUrl}
+                      href={safeUrl}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 border border-[#d6d9e0] dark:border-[#262b34] hover:border-[#0f766e] text-[#0f766e] dark:text-teal-400 font-mono text-[11px] shrink-0"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e] text-[#0f766e] dark:text-teal-400 font-mono text-[11px] shrink-0"
                     >
                       <span>Evidence Link</span>
                       <ExternalLink className="w-3 h-3" />
@@ -186,20 +222,20 @@ export function ActivityFeed({
                   )}
                 </div>
 
-                <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="text-[#233833] dark:text-[#c7d6d2] leading-relaxed">
                   {item.description}
                 </p>
 
                 {item.coContributors.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="inline-flex items-center gap-1 text-slate-500">
-                      <Users className="w-3 h-3 text-[#0f766e]" /> Co-contributor
-                      shout-out:
+                    <span className="inline-flex items-center gap-1 text-[#4b5f5a] dark:text-[#98aca7]">
+                      <Users className="w-3 h-3 text-[#0f766e] dark:text-teal-400" />{" "}
+                      Co-contributor shout-out (0.5 credit):
                     </span>
                     {item.coContributors.map((cc) => (
                       <span
                         key={cc.userId}
-                        className="px-2 py-0.5 bg-teal-500/10 text-teal-800 dark:text-teal-200 border border-teal-500/30 font-medium"
+                        className="px-2 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-200 border border-[#0f766e]/25 font-medium"
                       >
                         @{cc.userName}
                       </span>
@@ -208,11 +244,23 @@ export function ActivityFeed({
                 )}
 
                 {flags.length > 0 && (
-                  <div className="p-2 border border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-200 space-y-1">
+                  <div className="p-2.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-200 space-y-1">
                     {flags.map((f) => (
-                      <p key={f.id} className="text-[11px]">
-                        <span className="font-semibold">Flagged by {f.userName}:</span>{" "}
-                        {f.note || "Needs clarification or artifact verification."}
+                      <p key={f.id} className="text-[11px] flex items-start gap-1.5">
+                        {f.isConfidential && (
+                          <Lock
+                            className="w-3 h-3 shrink-0 mt-0.5"
+                            aria-label="Confidential flag"
+                          />
+                        )}
+                        <span>
+                          <span className="font-semibold">
+                            {f.isConfidential
+                              ? `Confidential note (${viewerRole === "teacher" ? f.userName : "visible only to you & faculty"}):`
+                              : `Flagged by ${f.userName}:`}
+                          </span>{" "}
+                          {f.note || "Needs clarification or artifact verification."}
+                        </span>
                       </p>
                     ))}
                   </div>
@@ -247,10 +295,10 @@ export function ActivityFeed({
                             myReview?.status === "confirm" ? "clear" : "confirm"
                           )
                         }
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 border text-[11px] font-medium cursor-pointer transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
                           myReview?.status === "confirm"
                             ? "bg-emerald-600 text-white border-emerald-600"
-                            : "border-[#d6d9e0] dark:border-[#262b34] hover:border-emerald-600"
+                            : "border-[#d5dcd8] dark:border-[#253330] hover:border-emerald-600"
                         }`}
                       >
                         <CheckCircle2 className="w-3 h-3" />
@@ -271,10 +319,10 @@ export function ActivityFeed({
                             );
                           }
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 border text-[11px] font-medium cursor-pointer transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
                           myReview?.status === "flag"
                             ? "bg-rose-600 text-white border-rose-600"
-                            : "border-[#d6d9e0] dark:border-[#262b34] hover:border-rose-600"
+                            : "border-[#d5dcd8] dark:border-[#253330] hover:border-rose-600"
                         }`}
                       >
                         <Flag className="w-3 h-3" />
@@ -285,22 +333,48 @@ export function ActivityFeed({
                 </div>
 
                 {flaggingId === item.id && (
-                  <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                    <input
-                      type="text"
-                      value={flagNote}
-                      onChange={(e) => setFlagNote(e.target.value)}
-                      placeholder="Optional note (e.g., Missing test output or broken PR link)"
-                      className="flex-1 px-2.5 py-1.5 text-xs border border-rose-500/40 bg-[#f7f7f5] dark:bg-[#0b0d10]"
-                    />
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => void submitReview(item.id, "flag", flagNote)}
-                      className="px-3 py-1.5 text-xs bg-rose-600 text-white font-medium cursor-pointer"
-                    >
-                      Submit Flag
-                    </button>
+                  <div className="p-3 rounded-md border border-rose-500/30 bg-[#f6f7f5] dark:bg-[#0b100f] space-y-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <label className="sr-only" htmlFor={`flag-note-${item.id}`}>
+                        Flag note
+                      </label>
+                      <input
+                        id={`flag-note-${item.id}`}
+                        type="text"
+                        maxLength={500}
+                        value={flagNote}
+                        onChange={(e) => setFlagNote(e.target.value)}
+                        placeholder="Optional note (e.g., Missing test output or broken PR link)"
+                        className="flex-1 px-2.5 py-1.5 text-xs rounded-md border border-rose-500/40 bg-white dark:bg-[#121a18]"
+                      />
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() =>
+                          void submitReview(
+                            item.id,
+                            "flag",
+                            flagNote,
+                            flagConfidential
+                          )
+                        }
+                        className="px-3 py-1.5 text-xs rounded-md bg-rose-600 text-white font-medium cursor-pointer"
+                      >
+                        Submit Flag
+                      </button>
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#4b5f5a] dark:text-[#98aca7] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={flagConfidential}
+                        onChange={(e) => setFlagConfidential(e.target.checked)}
+                        className="accent-rose-600"
+                      />
+                      <Lock className="w-3 h-3" />
+                      <span>
+                        Confidential (visible only to you and linked faculty)
+                      </span>
+                    </label>
                   </div>
                 )}
               </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Plus, X, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Copy, Plus, Sparkles, X } from "lucide-react";
 import { DEFAULT_DOMAINS, type Project } from "@/types/domain";
 
 interface CreateProjectWizardProps {
@@ -37,6 +37,29 @@ export function CreateProjectWizard({
   const [createdProject, setCreatedProject] = useState<Project | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
+  const handleResetAndClose = () => {
+    setCreatedProject(null);
+    setName("");
+    setDescription("");
+    setError(null);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCreatedProject(null);
+        setName("");
+        setDescription("");
+        setError(null);
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const toggleProjectDomain = (domain: string) => {
@@ -56,7 +79,7 @@ export function CreateProjectWizard({
   };
 
   const handleAddCustomDomain = () => {
-    const clean = customDomain.trim();
+    const clean = customDomain.trim().slice(0, 40);
     if (!clean) return;
     if (!allDomains.some((d) => d.toLowerCase() === clean.toLowerCase())) {
       setAllDomains((prev) => [...prev, clean]);
@@ -104,32 +127,30 @@ export function CreateProjectWizard({
     setTimeout(() => setCopiedCode(null), 1600);
   };
 
-  const handleResetAndClose = () => {
-    setCreatedProject(null);
-    setName("");
-    setDescription("");
-    setError(null);
-    onClose();
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] shadow-2xl my-8">
-        <div className="px-6 py-4 border-b border-[#d6d9e0] dark:border-[#262b34] flex items-center justify-between">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-project-title"
+    >
+      <div className="w-full max-w-2xl rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] shadow-xl my-8">
+        <div className="px-6 py-4 border-b border-[#d5dcd8] dark:border-[#253330] flex items-center justify-between">
           <div>
             <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-              {createdProject ? "Project Ready" : "Create New Project Wizard"}
+              {createdProject ? "Project Ready" : "Create New Project"}
             </p>
-            <h2 className="text-base font-semibold">
+            <h2 id="create-project-title" className="text-base font-semibold">
               {createdProject
                 ? createdProject.name
-                : "Configure Project Domains & Invite Codes"}
+                : "Configure Domains & Secure Invite Codes"}
             </h2>
           </div>
           <button
             type="button"
             onClick={handleResetAndClose}
-            className="p-1.5 border border-[#d6d9e0] dark:border-[#262b34] hover:bg-[#efeff2] dark:hover:bg-[#1b2028] cursor-pointer"
+            aria-label="Close create project dialog"
+            className="p-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:bg-[#eff2f0] dark:hover:bg-[#192422] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -137,33 +158,32 @@ export function CreateProjectWizard({
 
         {createdProject ? (
           <div className="p-6 space-y-5">
-            <div className="p-3.5 border border-[#0f766e]/40 bg-[#0f766e]/5 text-xs flex items-start gap-2.5">
+            <div className="p-3.5 rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5 text-xs flex items-start gap-2.5">
               <Sparkles className="w-4 h-4 text-[#0f766e] dark:text-teal-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">
-                  Two separate role codes generated successfully.
+                  Role-separated invitation codes created (30-day default expiry).
                 </p>
-                <p className="text-slate-600 dark:text-slate-400 mt-0.5">
-                  Share the Student Invite Code with teammates and the Teacher Share
-                  Code with your faculty evaluator (teachers are never counted as
-                  student members).
+                <p className="text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
+                  You are assigned as Team Leader and can rotate or revoke codes
+                  anytime from Team & Settings.
                 </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]">
-                <p className="text-[11px] font-mono uppercase text-slate-500">
+              <div className="p-4 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]">
+                <p className="text-[11px] font-mono uppercase text-[#4b5f5a] dark:text-[#98aca7]">
                   Student Invite Code
                 </p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-xl font-mono font-bold tracking-wider">
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-base font-mono font-bold tracking-wider truncate">
                     {createdProject.studentInviteCode}
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText(createdProject.studentInviteCode)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] cursor-pointer shrink-0"
                   >
                     {copiedCode === createdProject.studentInviteCode ? (
                       <Check className="w-3.5 h-3.5 text-teal-600" />
@@ -175,18 +195,18 @@ export function CreateProjectWizard({
                 </div>
               </div>
 
-              <div className="p-4 border border-[#0f766e]/40 bg-[#0f766e]/5">
+              <div className="p-4 rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5">
                 <p className="text-[11px] font-mono uppercase text-[#0f766e] dark:text-teal-400">
                   Teacher Share Code
                 </p>
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-xl font-mono font-bold tracking-wider">
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="text-base font-mono font-bold tracking-wider truncate">
                     {createdProject.teacherShareCode}
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText(createdProject.teacherShareCode)}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] cursor-pointer shrink-0"
                   >
                     {copiedCode === createdProject.teacherShareCode ? (
                       <Check className="w-3.5 h-3.5 text-teal-600" />
@@ -203,9 +223,9 @@ export function CreateProjectWizard({
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="px-4 py-2 text-xs font-medium border border-[#d6d9e0] dark:border-[#262b34] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] cursor-pointer"
               >
-                Back to Hub
+                Back to Dashboard
               </button>
               <button
                 type="button"
@@ -214,7 +234,7 @@ export function CreateProjectWizard({
                   handleResetAndClose();
                   router.push(`/projects/${id}`);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] cursor-pointer"
               >
                 <span>Open Project Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -225,54 +245,61 @@ export function CreateProjectWizard({
           <form onSubmit={handleSubmit} className="p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div className="sm:col-span-3">
-                <label className="block text-xs font-medium mb-1">
+                <label htmlFor="wizard-name" className="block text-xs font-medium mb-1">
                   Project Name
                 </label>
                 <input
+                  id="wizard-name"
                   type="text"
                   required
+                  minLength={3}
+                  maxLength={120}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Autonomous Attendance & Lab Queue System"
-                  className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+                  className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium mb-1">
-                  Target Team Size
+                <label htmlFor="wizard-size" className="block text-xs font-medium mb-1">
+                  Team Size
                 </label>
                 <input
+                  id="wizard-size"
                   type="number"
                   min={1}
                   max={20}
                   value={teamSize}
                   onChange={(e) => setTeamSize(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm font-mono border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+                  className="w-full px-3 py-2 text-sm font-mono rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium mb-1">
+              <label htmlFor="wizard-desc" className="block text-xs font-medium mb-1">
                 Project Description
               </label>
               <textarea
+                id="wizard-desc"
                 required
                 rows={2}
+                minLength={10}
+                maxLength={1000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Briefly describe the project goal, deliverables, and evaluation context..."
-                className="w-full px-3 py-2 text-sm border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+                className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
               />
             </div>
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium">
+                <span className="text-xs font-medium">
                   Active Work Domains ({selectedDomains.length} selected)
-                </label>
-                <span className="text-[11px] text-slate-500">
-                  Teammates can hold multiple domains
+                </span>
+                <span className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
+                  Multiple domains per member allowed
                 </span>
               </div>
 
@@ -282,10 +309,10 @@ export function CreateProjectWizard({
                   return (
                     <label
                       key={domain}
-                      className={`flex items-center gap-2 px-2.5 py-2 text-xs border cursor-pointer select-none transition-colors ${
+                      className={`flex items-center gap-2 px-2.5 py-2 text-xs rounded-md border cursor-pointer select-none transition-colors ${
                         checked
                           ? "border-[#0f766e] bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300 font-medium"
-                          : "border-[#d6d9e0] dark:border-[#262b34] hover:border-slate-400"
+                          : "border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e]/60"
                       }`}
                     >
                       <input
@@ -301,8 +328,13 @@ export function CreateProjectWizard({
               </div>
 
               <div className="flex gap-2 pt-1">
+                <label className="sr-only" htmlFor="wizard-custom-domain">
+                  Add custom domain
+                </label>
                 <input
+                  id="wizard-custom-domain"
                   type="text"
+                  maxLength={40}
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   onKeyDown={(e) => {
@@ -311,25 +343,25 @@ export function CreateProjectWizard({
                       handleAddCustomDomain();
                     }
                   }}
-                  placeholder="+ Add Custom Domain (e.g., PCB Design, UI/UX, Field Survey)"
-                  className="flex-1 px-3 py-1.5 text-xs border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
+                  placeholder="+ Add Custom Domain (e.g., PCB Design, UI/UX)"
+                  className="flex-1 px-3 py-1.5 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomDomain}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium border border-[#d6d9e0] dark:border-[#262b34] hover:bg-[#efeff2] dark:hover:bg-[#1b2028] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:bg-[#eff2f0] dark:hover:bg-[#192422] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add Domain</span>
+                  <span>Add</span>
                 </button>
               </div>
             </div>
 
             {selectedDomains.length > 0 && (
-              <div className="space-y-1.5 pt-1 border-t border-[#d6d9e0] dark:border-[#262b34]">
-                <label className="block text-xs font-medium pt-2">
-                  Your Initial Assigned Domains (you can log in any domain later)
-                </label>
+              <div className="space-y-1.5 pt-2 border-t border-[#d5dcd8] dark:border-[#253330]">
+                <span className="block text-xs font-medium">
+                  Your Initial Assigned Domains
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedDomains.map((domain) => {
                     const active = creatorDomains.includes(domain);
@@ -338,10 +370,10 @@ export function CreateProjectWizard({
                         key={domain}
                         type="button"
                         onClick={() => toggleCreatorDomain(domain)}
-                        className={`px-2.5 py-1 text-xs border cursor-pointer ${
+                        className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer ${
                           active
                             ? "bg-[#0f766e] text-white border-[#0f766e]"
-                            : "border-[#d6d9e0] dark:border-[#262b34] text-slate-600 dark:text-slate-400"
+                            : "border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7]"
                         }`}
                       >
                         {domain}
@@ -353,7 +385,10 @@ export function CreateProjectWizard({
             )}
 
             {error && (
-              <div className="p-2.5 text-xs border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300">
+              <div
+                role="alert"
+                className="p-2.5 text-xs rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+              >
                 {error}
               </div>
             )}
@@ -362,16 +397,16 @@ export function CreateProjectWizard({
               <button
                 type="button"
                 onClick={handleResetAndClose}
-                className="px-4 py-2 text-xs font-medium border border-[#d6d9e0] dark:border-[#262b34] cursor-pointer"
+                className="px-4 py-2 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2 text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
               >
-                {loading ? "Creating..." : "Create Project & Generate Codes"}
+                {loading ? "Creating..." : "Create Project & Codes"}
               </button>
             </div>
           </form>

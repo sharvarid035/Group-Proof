@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "GroupProof — Fair Contribution Evidence & Viva Review",
   description:
-    "Academic group project contribution ledger, invisible work recognition, Red Zone health alerts, and role-separated AI viva preparation.",
+    "Academic group project contribution ledger, invisible work recognition, Red Zone health monitoring, and role-separated AI viva preparation.",
 };
 
 const themeInitScript = `
@@ -31,7 +31,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-[#f7f7f5] text-[#111315] dark:bg-[#0b0d10] dark:text-[#f1f3f5] transition-colors">
+      <body className="min-h-screen bg-[#f6f7f5] text-[#102420] dark:bg-[#0b100f] dark:text-[#eef3f1] transition-colors">
         {children}
       </body>
     </html>

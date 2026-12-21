@@ -1,51 +1,233 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  Building2,
+  ClipboardCheck,
+  FileSearch,
+  FolderKanban,
+  GitFork,
+  HeartPulse,
   Info,
   KeyRound,
-  Layers,
+  LayoutDashboard,
+  Link2,
+  MessageSquareMore,
+  Plus,
+  Search,
+  Settings,
   ShieldCheck,
+  Unlink,
   Users,
 } from "lucide-react";
-import type { MemberAnalytics, Project, RedZoneAlert, User } from "@/types/domain";
+import type {
+  AcademicClassSummary,
+  RedZoneAlert,
+  User,
+} from "@/types/domain";
 import { Navbar } from "./Navbar";
 
-export type TeacherProjectSummary = Project & {
+export interface TeacherRecentActivityItem {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  authorName: string;
+  domain: string;
+  isInvisibleWork: boolean;
+  flaggedCount: number;
+  confirmedCount: number;
+  createdAt: string;
+}
+
+export interface TeacherPendingEvidenceItem {
+  id: string;
+  projectId: string;
+  projectName: string;
+  title: string;
+  authorName: string;
+  domain: string;
+  reason: "flagged" | "unconfirmed";
+  flagNote?: string | null;
+  createdAt: string;
+}
+
+export interface TeacherProjectSummary {
+  id: string;
+  name: string;
+  description: string;
+  teamSize: number;
+  domains: string[];
+  teacherShareCode: string;
   memberCount: number;
+  memberIds: string[];
   contributionCount: number;
   invisibleWorkCount: number;
   flaggedCount: number;
+  pendingReviewCount: number;
   redZones: RedZoneAlert[];
-  memberSummary: Pick<
-    MemberAnalytics,
-    "userId" | "userName" | "authoredCount" | "coContributedCount" | "sharePercentage"
-  >[];
-};
+  memberSummary: {
+    userId: string;
+    userName: string;
+    authoredCount: number;
+    coContributedCount: number;
+    sharePercentage: number;
+    weightedSharePercentage: number;
+  }[];
+}
+
+type TeacherNavSection =
+  | "overview"
+  | "classes"
+  | "projects"
+  | "evidence"
+  | "dna"
+  | "viva"
+  | "health"
+  | "assessment"
+  | "settings";
+
+const NAV_ITEMS: {
+  id: TeacherNavSection;
+  label: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "classes", label: "Classes", icon: Building2 },
+  { id: "projects", label: "Projects", icon: FolderKanban },
+  { id: "evidence", label: "Evidence Review", icon: FileSearch },
+  { id: "dna", label: "Project DNA", icon: GitFork },
+  { id: "viva", label: "AI Viva", icon: MessageSquareMore },
+  { id: "health", label: "Team Health", icon: HeartPulse },
+  { id: "assessment", label: "Assessment", icon: ClipboardCheck },
+  { id: "settings", label: "Settings", icon: Settings },
+];
 
 interface TeacherDashboardClientProps {
   user: User;
   initialProjects: TeacherProjectSummary[];
+  initialClasses: AcademicClassSummary[];
+  totalUniqueStudents: number;
+  recentActivity: TeacherRecentActivityItem[];
+  pendingReviews: TeacherPendingEvidenceItem[];
 }
 
+function formatDate(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+/**
+ * Reorganized Faculty Monitoring Dashboard with Academic Class Management.
+ * Default Overview deliberately contains ZERO auto-displayed viva questions,
+ * ZERO AI question previews, ZERO generic AI suggestions, and makes ZERO LLM calls.
+ */
 export function TeacherDashboardClient({
   user,
   initialProjects,
+  initialClasses,
+  totalUniqueStudents,
+  recentActivity,
+  pendingReviews,
 }: TeacherDashboardClientProps) {
   const router = useRouter();
-  const [projects, setProjects] = useState<TeacherProjectSummary[]>(initialProjects);
+  const [section, setSection] = useState<TeacherNavSection>("overview");
+  const [classes, setClasses] = useState<AcademicClassSummary[]>(initialClasses);
+  const [selectedClassId, setSelectedClassId] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "attention" | "healthy">("all");
   const [shareCode, setShareCode] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [linking, setLinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Create class form state
+  const [department, setDepartment] = useState("");
+  const [academicYear, setAcademicYear] = useState("2026-27");
+  const [semester, setSemester] = useState("5");
+  const [division, setDivision] = useState("A");
+  const [batch, setBatch] = useState("");
+  const [course, setCourse] = useState("");
+  const [creatingClass, setCreatingClass] = useState(false);
+  const [classError, setClassError] = useState<string | null>(null);
+  const [classSuccess, setClassSuccess] = useState<string | null>(null);
+  const [assigningKey, setAssigningKey] = useState<string | null>(null);
+
+  const selectedClass = useMemo(
+    () => classes.find((c) => c.id === selectedClassId) ?? null,
+    [classes, selectedClassId]
+  );
+
+  const classScopedProjects = useMemo(() => {
+    if (!selectedClass) return initialProjects;
+    const allowed = new Set(selectedClass.projectIds);
+    return initialProjects.filter((p) => allowed.has(p.id));
+  }, [initialProjects, selectedClass]);
+
+  const scopedProjectIds = useMemo(
+    () => new Set(classScopedProjects.map((p) => p.id)),
+    [classScopedProjects]
+  );
+
+  const scopedStudentCount = useMemo(() => {
+    if (!selectedClass) return totalUniqueStudents;
+    const ids = new Set<string>();
+    for (const p of classScopedProjects) {
+      for (const uid of p.memberIds) ids.add(uid);
+    }
+    return ids.size;
+  }, [selectedClass, totalUniqueStudents, classScopedProjects]);
+
+  const scopedPendingReviews = useMemo(
+    () => pendingReviews.filter((r) => scopedProjectIds.has(r.projectId)),
+    [pendingReviews, scopedProjectIds]
+  );
+
+  const scopedRecentActivity = useMemo(
+    () =>
+      recentActivity
+        .filter((a) => scopedProjectIds.has(a.projectId))
+        .slice(0, 8),
+    [recentActivity, scopedProjectIds]
+  );
+
+  const projectsNeedingAttention = classScopedProjects.filter(
+    (p) => p.redZones.length > 0 || p.flaggedCount > 0
+  ).length;
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return classScopedProjects.filter((proj) => {
+      const needsAttention = proj.redZones.length > 0 || proj.flaggedCount > 0;
+      if (statusFilter === "attention" && !needsAttention) return false;
+      if (statusFilter === "healthy" && needsAttention) return false;
+      if (!q) return true;
+      return (
+        proj.name.toLowerCase().includes(q) ||
+        proj.description.toLowerCase().includes(q) ||
+        proj.domains.some((d) => d.toLowerCase().includes(q))
+      );
+    });
+  }, [classScopedProjects, searchQuery, statusFilter]);
+
+  const allAlerts = useMemo(
+    () =>
+      classScopedProjects.flatMap((p) =>
+        p.redZones.map((rz) => ({
+          ...rz,
+          projectId: p.id,
+          projectName: p.name,
+        }))
+      ),
+    [classScopedProjects]
+  );
+
   const handleAddProject = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setLinking(true);
     setError(null);
     setSuccess(null);
     try {
@@ -54,245 +236,911 @@ export function TeacherDashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: shareCode }),
       });
-      const data = (await res.json()) as { project?: Project; error?: string };
+      const data = (await res.json()) as {
+        project?: { id: string; name: string };
+        error?: string;
+      };
       if (!res.ok || !data.project) {
-        setError(data.error ?? "Unable to add project.");
+        setError(data.error ?? "Unable to link project.");
         return;
       }
-      setSuccess(`Added "${data.project.name}" to your review dashboard.`);
+      setSuccess(`Linked "${data.project.name}". Opening workspace...`);
       setShareCode("");
+      router.push(`/projects/${data.project.id}`);
       router.refresh();
-      // Also update client state by navigating directly or reloading page data
-      window.location.href = `/projects/${data.project.id}`;
     } catch {
-      setError("Network error while adding project.");
+      setError("Network error while linking project.");
     } finally {
-      setLoading(false);
+      setLinking(false);
     }
   };
+
+  const handleCreateClass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingClass(true);
+    setClassError(null);
+    setClassSuccess(null);
+    try {
+      const res = await fetch("/api/classes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          department,
+          academicYear,
+          semester,
+          division,
+          batch: batch || undefined,
+          course,
+        }),
+      });
+      const data = (await res.json()) as {
+        academicClass?: AcademicClassSummary;
+        error?: string;
+      };
+      if (!res.ok || !data.academicClass) {
+        setClassError(data.error ?? "Unable to create academic class.");
+        return;
+      }
+      setClasses((prev) => [data.academicClass!, ...prev]);
+      setClassSuccess(`Created class "${data.academicClass.name}".`);
+      setDepartment("");
+      setBatch("");
+      setCourse("");
+    } catch {
+      setClassError("Network error while creating class.");
+    } finally {
+      setCreatingClass(false);
+    }
+  };
+
+  const toggleProjectInClass = async (
+    classId: string,
+    projectId: string,
+    isLinked: boolean
+  ) => {
+    const key = `${classId}:${projectId}`;
+    setAssigningKey(key);
+    setClassError(null);
+    try {
+      const res = await fetch(`/api/classes/${classId}/projects`, {
+        method: isLinked ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+      });
+      const data = (await res.json()) as {
+        academicClass?: AcademicClassSummary | null;
+        error?: string;
+      };
+      if (!res.ok || !data.academicClass) {
+        setClassError(data.error ?? "Unable to update class project link.");
+        return;
+      }
+      setClasses((prev) =>
+        prev.map((c) => (c.id === classId ? data.academicClass! : c))
+      );
+    } catch {
+      setClassError("Network error while updating class linkage.");
+    } finally {
+      setAssigningKey(null);
+    }
+  };
+
+  const renderProjectSelectorState = (
+    title: string,
+    description: string,
+    tab: string,
+    plannedNote?: string
+  ) => (
+    <div className="space-y-4">
+      <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-2">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">{description}</p>
+        {plannedNote && (
+          <div className="mt-2 p-3 rounded-md border border-[#0f766e]/25 bg-[#0f766e]/5 text-xs text-[#233833] dark:text-[#c7d6d2] flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#0f766e] dark:text-teal-400 shrink-0 mt-0.5" />
+            <span>{plannedNote}</span>
+          </div>
+        )}
+      </div>
+
+      {classScopedProjects.length === 0 ? (
+        <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-8 text-center text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+          No projects match the current class selection. Link a project with a{" "}
+          <span className="font-mono">TCH-</span> code or select All Classes.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {classScopedProjects.map((proj) => (
+            <div
+              key={proj.id}
+              className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 flex items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold truncate">{proj.name}</h3>
+                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] font-mono mt-0.5">
+                  {proj.memberCount} students · {proj.contributionCount} logs
+                </p>
+              </div>
+              <Link
+                href={`/projects/${proj.id}?tab=${tab}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] shrink-0"
+              >
+                <span>Open</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar user={user} />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* Decision Support Disclaimer */}
-        <div className="border border-[#0f766e]/40 bg-[#0f766e]/5 px-4 py-3 flex items-start gap-2.5 text-xs">
-          <Info className="w-4 h-4 text-[#0f766e] dark:text-teal-400 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-semibold">Decision Support Only: </span>
-            <span className="text-slate-700 dark:text-slate-300">
-              Supports teacher review and viva evaluation — does not automatically
-              assign grades.
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#d6d9e0] dark:border-[#262b34] pb-5">
-          <div>
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-              Teacher Review Dashboard
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight mt-1">
-              {user.name}
-            </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-              Add student projects with a <span className="font-mono">TCH-</span>{" "}
-              share code to compare multi-domain contributions, verify links, and
-              access private viva audit probes.
-            </p>
-          </div>
-        </div>
-
-        {/* Add Project via Teacher Share Code */}
-        <section className="border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-5">
-          <form
-            onSubmit={handleAddProject}
-            className="flex flex-col sm:flex-row sm:items-center gap-3"
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Sidebar Navigation */}
+        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-2">
+          <p className="px-2.5 pt-1.5 pb-2 text-[10px] font-mono uppercase tracking-wider text-[#4b5f5a] dark:text-[#98aca7]">
+            Faculty Workspace
+          </p>
+          <nav
+            aria-label="Teacher dashboard sections"
+            className="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0"
           >
-            <div className="flex items-center gap-2 text-xs font-medium shrink-0">
-              <KeyRound className="w-4 h-4 text-[#0f766e] dark:text-teal-400" />
-              <span>Add Project via Teacher Share Code</span>
-            </div>
-            <input
-              type="text"
-              required
-              value={shareCode}
-              onChange={(e) => setShareCode(e.target.value.toUpperCase())}
-              placeholder="Enter Teacher Share Code (e.g., TCH-9012)"
-              className="flex-1 px-3 py-2 text-sm font-mono uppercase border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10] focus:outline-none focus:border-[#0f766e]"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] transition-colors cursor-pointer"
-            >
-              {loading ? "Linking..." : "Add to Dashboard"}
-            </button>
-          </form>
-          {error && (
-            <p className="text-xs text-rose-600 dark:text-rose-400 mt-2">
-              {error}
-            </p>
-          )}
-          {success && (
-            <p className="text-xs text-teal-600 dark:text-teal-400 mt-2">
-              {success}
-            </p>
-          )}
-        </section>
-
-        {/* Linked Projects */}
-        <section className="space-y-4">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            Monitored Student Projects ({projects.length})
-          </h2>
-
-          {projects.length === 0 ? (
-            <div className="border border-dashed border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-10 text-center space-y-2">
-              <p className="text-sm font-medium">No projects linked yet.</p>
-              <p className="text-xs text-slate-500">
-                Enter a <span className="font-mono font-semibold">TCH-...</span>{" "}
-                code above (sample: <span className="font-mono">TCH-9012</span>).
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {projects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="border border-[#d6d9e0] dark:border-[#262b34] bg-white dark:bg-[#12151a] p-5 space-y-4"
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+              const active = section === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSection(id)}
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#0f766e] text-white"
+                      : "text-[#4b5f5a] dark:text-[#98aca7] hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:text-[#102420] dark:hover:text-[#eef3f1]"
+                  }`}
                 >
-                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold">{proj.name}</h3>
-                        <span className="text-[11px] font-mono px-1.5 py-0.5 border border-[#d6d9e0] dark:border-[#262b34]">
-                          {proj.teacherShareCode}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
-                        {proj.description}
-                      </p>
-                    </div>
-
-                    <Link
-                      href={`/projects/${proj.id}`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] transition-colors shrink-0 self-start"
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{label}</span>
+                  {id === "evidence" && scopedPendingReviews.length > 0 && (
+                    <span
+                      className={`ml-auto text-[10px] font-mono px-1.5 rounded-sm ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      }`}
                     >
-                      <span>Open Audit & Viva Review</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                      {scopedPendingReviews.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Content */}
+        <main className="lg:col-span-9 xl:col-span-10 space-y-6 min-w-0">
+          {/* Header Row + Class Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#d5dcd8] dark:border-[#253330] pb-4">
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
+                Faculty Monitoring Dashboard
+              </p>
+              <h1 className="text-xl font-bold tracking-tight mt-0.5">
+                {user.name}
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label
+                htmlFor="teacher-class-filter"
+                className="inline-flex items-center gap-1.5 text-[#4b5f5a] dark:text-[#98aca7]"
+              >
+                <Building2 className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                <span>Class:</span>
+              </label>
+              <select
+                id="teacher-class-filter"
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] text-xs max-w-[260px]"
+              >
+                <option value="all">
+                  All Classes ({initialProjects.length} projects)
+                </option>
+                {classes.map((cls) => (
+                  <option key={cls.id} value={cls.id}>
+                    {cls.course} · {cls.department} {cls.division}
+                    {cls.batch ? ` (${cls.batch})` : ""} ({cls.projectCount})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* OVERVIEW SECTION — ZERO auto-displayed viva questions or AI suggestions */}
+          {section === "overview" && (
+            <div className="space-y-6">
+              {/* Real KPI Summary */}
+              <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                    <FolderKanban className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                    <span>Monitored Projects</span>
                   </div>
-
-                  {/* Quick Metrics Row */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-2.5 border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]">
-                      <div className="text-slate-500 flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" /> Student Members
-                      </div>
-                      <div className="font-mono font-semibold text-base mt-0.5">
-                        {proj.memberCount}
-                      </div>
-                    </div>
-                    <div className="p-2.5 border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]">
-                      <div className="text-slate-500 flex items-center gap-1">
-                        <Layers className="w-3.5 h-3.5" /> Logged Evidence
-                      </div>
-                      <div className="font-mono font-semibold text-base mt-0.5">
-                        {proj.contributionCount}
-                      </div>
-                    </div>
-                    <div className="p-2.5 border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]">
-                      <div className="text-slate-500 flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5" /> Invisible Work
-                      </div>
-                      <div className="font-mono font-semibold text-base mt-0.5">
-                        {proj.invisibleWorkCount}
-                      </div>
-                    </div>
-                    <div className="p-2.5 border border-[#d6d9e0] dark:border-[#262b34] bg-[#f7f7f5] dark:bg-[#0b0d10]">
-                      <div className="text-slate-500 flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5" /> Red Zone Alerts
-                      </div>
-                      <div
-                        className={`font-mono font-semibold text-base mt-0.5 ${
-                          proj.redZones.length > 0
-                            ? "text-rose-600 dark:text-rose-400"
-                            : "text-emerald-600 dark:text-emerald-400"
-                        }`}
-                      >
-                        {proj.redZones.length}
-                      </div>
-                    </div>
+                  <div className="text-2xl font-mono font-semibold mt-1">
+                    {classScopedProjects.length}
                   </div>
+                </div>
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                    <Users className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                    <span>Students</span>
+                  </div>
+                  <div className="text-2xl font-mono font-semibold mt-1">
+                    {scopedStudentCount}
+                  </div>
+                </div>
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>Needs Attention</span>
+                  </div>
+                  <div
+                    className={`text-2xl font-mono font-semibold mt-1 ${
+                      projectsNeedingAttention > 0
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {projectsNeedingAttention}
+                  </div>
+                </div>
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                  <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                    <FileSearch className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Pending Reviews</span>
+                  </div>
+                  <div className="text-2xl font-mono font-semibold mt-1">
+                    {scopedPendingReviews.length}
+                  </div>
+                </div>
+              </section>
 
-                  {/* Side-by-Side Member Share Preview + Red Zone Badges */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#d6d9e0] dark:border-[#262b34]">
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-mono uppercase text-slate-500">
-                        Side-by-Side Contribution Share
-                      </p>
-                      <div className="space-y-1.5">
-                        {proj.memberSummary.map((m) => (
-                          <div key={m.userId} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium">{m.userName}</span>
-                              <span className="font-mono text-slate-600 dark:text-slate-400">
-                                {m.authoredCount} authored
-                                {m.coContributedCount > 0
-                                  ? ` + ${m.coContributedCount} co-contrib`
-                                  : ""}{" "}
-                                ({m.sharePercentage}%)
-                              </span>
-                            </div>
-                            <div className="h-1.5 bg-[#efeff2] dark:bg-[#1e232c] overflow-hidden">
-                              <div
-                                className={`h-full ${
-                                  m.sharePercentage > 60
-                                    ? "bg-rose-500"
-                                    : "bg-[#0f766e]"
-                                }`}
-                                style={{ width: `${Math.max(m.sharePercentage, 3)}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+              {/* Link Project Form */}
+              <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                <form
+                  onSubmit={handleAddProject}
+                  className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+                >
+                  <label
+                    htmlFor="teacher-share-code"
+                    className="flex items-center gap-2 text-xs font-medium shrink-0"
+                  >
+                    <KeyRound className="w-4 h-4 text-[#0f766e] dark:text-teal-400" />
+                    <span>Link Project Code</span>
+                  </label>
+                  <input
+                    id="teacher-share-code"
+                    type="text"
+                    required
+                    value={shareCode}
+                    onChange={(e) => setShareCode(e.target.value.toUpperCase())}
+                    placeholder="Enter TCH- share code"
+                    className="flex-1 px-3 py-1.5 text-sm font-mono uppercase rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={linking}
+                    className="px-4 py-1.5 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
+                  >
+                    {linking ? "Linking..." : "Add Project"}
+                  </button>
+                </form>
+                {error && (
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-2">
+                    {error}
+                  </p>
+                )}
+                {success && (
+                  <p role="status" className="text-xs text-teal-600 dark:text-teal-400 mt-2">
+                    {success}
+                  </p>
+                )}
+              </section>
+
+              {/* Search & Filter + Project List */}
+              <section className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <h2 className="text-sm font-semibold">
+                    {selectedClass ? `${selectedClass.course} — Projects` : "Assigned Projects"}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#4b5f5a]" />
+                      <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search projects..."
+                        aria-label="Search monitored projects"
+                        className="pl-8 pr-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] text-xs"
+                      />
                     </div>
+                    <select
+                      value={statusFilter}
+                      onChange={(e) =>
+                        setStatusFilter(
+                          e.target.value as "all" | "attention" | "healthy"
+                        )
+                      }
+                      aria-label="Filter projects by status"
+                      className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] text-xs"
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="attention">Needs Attention</option>
+                      <option value="healthy">Healthy</option>
+                    </select>
+                  </div>
+                </div>
 
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-mono uppercase text-slate-500">
-                        Automated Health Status
-                      </p>
-                      {proj.redZones.length === 0 ? (
-                        <p className="text-xs text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                          No Red Zone alerts triggered for this project.
-                        </p>
-                      ) : (
-                        <div className="space-y-1.5">
-                          {proj.redZones.map((rz) => (
-                            <div
-                              key={rz.id}
-                              className="p-2 text-xs border border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-200 flex items-start gap-2"
-                            >
-                              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
-                              <div>
-                                <span className="font-semibold">{rz.title}</span>
-                                <p className="text-[11px] opacity-90">{rz.description}</p>
+                {filteredProjects.length === 0 ? (
+                  <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-10 text-center space-y-1">
+                    <p className="text-sm font-medium">No matching projects</p>
+                    <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                      Link a project with a <span className="font-mono">TCH-</span> code,
+                      assign projects inside <strong>Classes</strong>, or clear filters.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredProjects.map((proj) => {
+                      const needsAttention =
+                        proj.redZones.length > 0 || proj.flaggedCount > 0;
+                      return (
+                        <div
+                          key={proj.id}
+                          className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-semibold text-sm">{proj.name}</h3>
+                                {needsAttention ? (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono rounded-sm bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                                    <AlertTriangle className="w-3 h-3" />
+                                    {proj.redZones.length} alert
+                                    {proj.redZones.length === 1 ? "" : "s"}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-mono rounded-sm bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                                    Healthy
+                                  </span>
+                                )}
                               </div>
+                              <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] line-clamp-2">
+                                {proj.description}
+                              </p>
                             </div>
-                          ))}
+
+                            <Link
+                              href={`/projects/${proj.id}`}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] shrink-0 self-start"
+                            >
+                              <span>Open Workspace</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2 border-t border-[#d5dcd8] dark:border-[#253330] text-xs font-mono text-[#4b5f5a] dark:text-[#98aca7]">
+                            <span>{proj.memberCount} students</span>
+                            <span>{proj.contributionCount} logs</span>
+                            <span>{proj.invisibleWorkCount} invisible work</span>
+                            {proj.flaggedCount > 0 && (
+                              <span className="text-rose-600 dark:text-rose-400">
+                                {proj.flaggedCount} flagged
+                              </span>
+                            )}
+                            <span className="ml-auto text-[11px]">
+                              {proj.teacherShareCode}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Recent Meaningful Activity */}
+              <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">Recent Project Activity</h2>
+                  <span className="text-[11px] font-mono text-[#4b5f5a] dark:text-[#98aca7]">
+                    Latest recorded evidence
+                  </span>
+                </div>
+
+                {scopedRecentActivity.length === 0 ? (
+                  <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] py-4 text-center">
+                    No recorded activity for the selected class scope yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
+                    {scopedRecentActivity.map((item) => (
+                      <div
+                        key={item.id}
+                        className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <Link
+                            href={`/projects/${item.projectId}?tab=contributions`}
+                            className="font-medium hover:text-[#0f766e] dark:hover:text-teal-400"
+                          >
+                            {item.title}
+                          </Link>
+                          <p className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7] font-mono">
+                            {item.authorName} · {item.projectName} · {item.domain}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 text-[11px] font-mono shrink-0">
+                          {item.flaggedCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-sm bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                              Flagged
+                            </span>
+                          )}
+                          <span className="text-[#4b5f5a] dark:text-[#98aca7]">
+                            {formatDate(item.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {/* CLASSES MANAGEMENT SECTION */}
+          {section === "classes" && (
+            <div className="space-y-5">
+              <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+                <div>
+                  <h2 className="text-base font-semibold">
+                    Create Academic Class
+                  </h2>
+                  <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                    Organize your monitored projects by department, year,
+                    semester, division, batch, and course. Students never have
+                    to duplicate or re-register existing projects.
+                  </p>
+                </div>
+
+                <form
+                  onSubmit={handleCreateClass}
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"
+                >
+                  <div>
+                    <label htmlFor="cls-dept" className="block font-medium mb-1">
+                      Department
+                    </label>
+                    <input
+                      id="cls-dept"
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={department}
+                      onChange={(e) => setDepartment(e.target.value)}
+                      placeholder="e.g., CSE"
+                      className="w-full px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cls-course" className="block font-medium mb-1">
+                      Subject / Project Course
+                    </label>
+                    <input
+                      id="cls-course"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={course}
+                      onChange={(e) => setCourse(e.target.value)}
+                      placeholder="e.g., Software Engineering Lab"
+                      className="w-full px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cls-year" className="block font-medium mb-1">
+                      Academic Year
+                    </label>
+                    <input
+                      id="cls-year"
+                      type="text"
+                      required
+                      maxLength={20}
+                      value={academicYear}
+                      onChange={(e) => setAcademicYear(e.target.value)}
+                      placeholder="2026-27"
+                      className="w-full px-3 py-1.5 font-mono rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cls-sem" className="block font-medium mb-1">
+                      Semester
+                    </label>
+                    <input
+                      id="cls-sem"
+                      type="text"
+                      required
+                      maxLength={20}
+                      value={semester}
+                      onChange={(e) => setSemester(e.target.value)}
+                      placeholder="5"
+                      className="w-full px-3 py-1.5 font-mono rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cls-div" className="block font-medium mb-1">
+                      Class / Division
+                    </label>
+                    <input
+                      id="cls-div"
+                      type="text"
+                      required
+                      maxLength={30}
+                      value={division}
+                      onChange={(e) => setDivision(e.target.value)}
+                      placeholder="A"
+                      className="w-full px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cls-batch" className="block font-medium mb-1">
+                      Batch (optional)
+                    </label>
+                    <input
+                      id="cls-batch"
+                      type="text"
+                      maxLength={30}
+                      value={batch}
+                      onChange={(e) => setBatch(e.target.value)}
+                      placeholder="e.g., B1"
+                      className="w-full px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f]"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="text-xs">
+                      {classError && (
+                        <span role="alert" className="text-rose-600 dark:text-rose-400">
+                          {classError}
+                        </span>
+                      )}
+                      {classSuccess && (
+                        <span role="status" className="text-teal-600 dark:text-teal-400">
+                          {classSuccess}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={creatingClass}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0f766e] text-white font-semibold hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>{creatingClass ? "Creating..." : "Create Class"}</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              {classes.length === 0 ? (
+                <div className="rounded-md border border-dashed border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-8 text-center text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                  No academic classes created yet. Create one above to group
+                  your assigned projects.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {classes.map((cls) => (
+                    <div
+                      key={cls.id}
+                      className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold">{cls.name}</h3>
+                          <p className="text-[11px] font-mono text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
+                            {cls.department} · {cls.academicYear} · Sem{" "}
+                            {cls.semester} · Div {cls.division}
+                            {cls.batch ? ` · Batch ${cls.batch}` : ""} ·{" "}
+                            {cls.projectCount} projects · {cls.studentCount}{" "}
+                            students
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedClassId(cls.id);
+                            setSection("overview");
+                          }}
+                          className="px-3 py-1.5 rounded-md border border-[#0f766e] text-[#0f766e] dark:text-teal-300 text-xs font-medium hover:bg-[#0f766e] hover:text-white cursor-pointer"
+                        >
+                          Filter Overview →
+                        </button>
+                      </div>
+
+                      {initialProjects.length > 0 && (
+                        <div className="pt-3 border-t border-[#d5dcd8] dark:border-[#253330] space-y-2">
+                          <p className="text-[11px] font-mono uppercase text-[#4b5f5a] dark:text-[#98aca7]">
+                            Associate Authorized Projects
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {initialProjects.map((proj) => {
+                              const linked = cls.projectIds.includes(proj.id);
+                              const busy =
+                                assigningKey === `${cls.id}:${proj.id}`;
+                              return (
+                                <button
+                                  key={proj.id}
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void toggleProjectInClass(
+                                      cls.id,
+                                      proj.id,
+                                      linked
+                                    )
+                                  }
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs cursor-pointer transition-colors ${
+                                    linked
+                                      ? "bg-[#0f766e] text-white border-[#0f766e]"
+                                      : "border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e]"
+                                  }`}
+                                >
+                                  {linked ? (
+                                    <Unlink className="w-3 h-3" />
+                                  ) : (
+                                    <Link2 className="w-3 h-3" />
+                                  )}
+                                  <span className="truncate max-w-[220px]">
+                                    {proj.name}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
-        </section>
-      </main>
+
+          {/* PROJECTS TAB */}
+          {section === "projects" && (
+            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#d5dcd8] dark:border-[#253330] font-mono text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
+                    <th className="py-2.5 px-4">Project</th>
+                    <th className="py-2.5 px-3">Students</th>
+                    <th className="py-2.5 px-3">Logs</th>
+                    <th className="py-2.5 px-3">Alerts</th>
+                    <th className="py-2.5 px-3">Share Code</th>
+                    <th className="py-2.5 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
+                  {classScopedProjects.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="py-8 text-center text-[#4b5f5a] dark:text-[#98aca7]"
+                      >
+                        No projects match the current class scope.
+                      </td>
+                    </tr>
+                  ) : (
+                    classScopedProjects.map((p) => (
+                      <tr key={p.id}>
+                        <td className="py-3 px-4 font-medium">{p.name}</td>
+                        <td className="py-3 px-3 font-mono">{p.memberCount}</td>
+                        <td className="py-3 px-3 font-mono">{p.contributionCount}</td>
+                        <td className="py-3 px-3 font-mono">
+                          {p.redZones.length > 0 ? (
+                            <span className="text-rose-600 dark:text-rose-400">
+                              {p.redZones.length} active
+                            </span>
+                          ) : (
+                            <span className="text-emerald-600 dark:text-emerald-400">
+                              Normal
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 font-mono">{p.teacherShareCode}</td>
+                        <td className="py-3 px-4 text-right">
+                          <Link
+                            href={`/projects/${p.id}`}
+                            className="text-[#0f766e] dark:text-teal-400 font-semibold hover:underline"
+                          >
+                            Open →
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* EVIDENCE REVIEW TAB */}
+          {section === "evidence" && (
+            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold">Pending Evidence Review</h2>
+                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                  Entries flagged by peers (including confidential notes) or not
+                  yet confirmed by teammates. Smart Evaluation Queue contract is
+                  defined in{" "}
+                  <code className="font-mono">src/types/productivity.ts</code>{" "}
+                  (assigned to Developer 4).
+                </p>
+              </div>
+              {scopedPendingReviews.length === 0 ? (
+                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] py-6 text-center">
+                  All recorded entries currently have peer confirmation with zero active flags.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#d5dcd8] dark:divide-[#253330] rounded-md border border-[#d5dcd8] dark:border-[#253330]">
+                  {scopedPendingReviews.map((item) => (
+                    <div
+                      key={item.id}
+                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">{item.title}</span>
+                          <span
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded-sm border ${
+                              item.reason === "flagged"
+                                ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                                : "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30"
+                            }`}
+                          >
+                            {item.reason === "flagged" ? "Peer Flagged" : "Unconfirmed"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-mono text-[#4b5f5a] dark:text-[#98aca7]">
+                          {item.authorName} · {item.projectName} · {item.domain} ·{" "}
+                          {formatDate(item.createdAt)}
+                        </p>
+                        {item.flagNote && (
+                          <p className="text-[11px] text-rose-700 dark:text-rose-300">
+                            Note: {item.flagNote}
+                          </p>
+                        )}
+                      </div>
+                      <Link
+                        href={`/projects/${item.projectId}?tab=contributions`}
+                        className="px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e] text-xs font-medium shrink-0"
+                      >
+                        Inspect →
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* PROJECT DNA TAB */}
+          {section === "dna" &&
+            renderProjectSelectorState(
+              "Project DNA",
+              "Select a project to open its Project DNA workspace tab.",
+              "dna",
+              "Planned module (Developer 2): interactive task/contribution dependency graph and downstream impact analysis."
+            )}
+
+          {/* AI VIVA TAB — links to project workspace, never auto-runs AI */}
+          {section === "viva" &&
+            renderProjectSelectorState(
+              "AI Viva (Project-Scoped)",
+              "Select a project to open its dedicated AI Viva tab and generate review prompts on demand. No questions are generated on this dashboard.",
+              "viva",
+              "Planned extension (Developer 3): Class-wide personalized viva planning contract defined in src/types/productivity.ts (ClassVivaPlannerContract)."
+            )}
+
+          {/* TEAM HEALTH TAB */}
+          {section === "health" && (
+            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-semibold">Team Health & Red Zone Signals</h2>
+                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+                  Evidence-based monitoring signals across the selected class
+                  scope. These alerts prompt check-in conversations and never
+                  imply misconduct.
+                </p>
+              </div>
+              {allAlerts.length === 0 ? (
+                <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>No active Red Zone alerts across selected projects.</span>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {allAlerts.map((alert) => (
+                    <div
+                      key={`${alert.projectId}_${alert.id}`}
+                      className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="font-semibold text-rose-800 dark:text-rose-200">
+                          {alert.projectName} — {alert.title}
+                        </div>
+                        <p className="text-rose-900/80 dark:text-rose-100/80">
+                          {alert.description}
+                        </p>
+                      </div>
+                      <Link
+                        href={`/projects/${alert.projectId}?tab=health`}
+                        className="px-3 py-1.5 rounded-md bg-white dark:bg-[#121a18] border border-rose-500/30 font-medium shrink-0"
+                      >
+                        Review →
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ASSESSMENT TAB */}
+          {section === "assessment" &&
+            renderProjectSelectorState(
+              "Faculty-Controlled Assessment & Reports",
+              "Select a project to review underlying evidence before assigning grades externally.",
+              "overview",
+              "Planned contracts (Developer 4, src/types/productivity.ts): Evidence-backed faculty assessment (FacultyAssessmentServiceContract) and class/group/individual PDF reports (ReportGeneratorContract). No fake reports or automatic grades are displayed."
+            )}
+
+          {/* SETTINGS TAB */}
+          {section === "settings" && (
+            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3 text-xs max-w-2xl">
+              <h2 className="text-base font-semibold">Faculty Account Settings</h2>
+              <dl className="divide-y divide-[#d5dcd8] dark:divide-[#253330]">
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#4b5f5a] dark:text-[#98aca7]">Name</dt>
+                  <dd className="font-medium">{user.name}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#4b5f5a] dark:text-[#98aca7]">Email</dt>
+                  <dd className="font-mono">{user.email}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#4b5f5a] dark:text-[#98aca7]">Role</dt>
+                  <dd className="uppercase font-mono">Authorized Faculty</dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#4b5f5a] dark:text-[#98aca7]">
+                    Account Type
+                  </dt>
+                  <dd className="font-mono">
+                    {user.isDemo ? "Fictional Demo Profile" : "Enrolled Credentials"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
