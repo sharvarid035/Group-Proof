@@ -7,10 +7,12 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpenCheck,
+  ChevronDown,
   Eye,
   EyeOff,
   GraduationCap,
-  KeyRound,
+  Lock,
+  Mail,
   Sparkles,
 } from "lucide-react";
 import type { PublicUser, User, UserRole } from "@/types/domain";
@@ -21,20 +23,25 @@ interface LoginClientProps {
   currentUser: User | null;
   demoMode: boolean;
   demoUsers: PublicUser[];
+  initialEmail?: string;
+  initialRole?: UserRole;
 }
 
 export function LoginClient({
   currentUser,
   demoMode,
   demoUsers: initialDemoUsers,
+  initialEmail = "",
+  initialRole,
 }: LoginClientProps) {
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState<UserRole>(
-    currentUser?.role ?? "student"
+    initialRole ?? currentUser?.role ?? "student"
   );
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [studentPickerOpen, setStudentPickerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoadingRole, setDemoLoadingRole] = useState<UserRole | string | null>(
     null
@@ -69,8 +76,9 @@ export function LoginClient({
   const handleDemoQuickAccess = async (payload: {
     role?: UserRole;
     userId?: string;
+    demoEmail?: string;
   }) => {
-    setDemoLoadingRole(payload.userId ?? payload.role ?? "demo");
+    setDemoLoadingRole(payload.demoEmail ?? payload.userId ?? payload.role ?? "demo");
     setError(null);
     try {
       const res = await fetch("/api/auth/demo", {
@@ -92,32 +100,61 @@ export function LoginClient({
     }
   };
 
-  const students = demoUsers.filter((u) => u.role === "student");
+  const DEMO_STUDENT_OPTIONS = [
+    {
+      name: "Aarav Mehta",
+      email: "aarav@demo.groupproof.local",
+      tag: "Team Leader",
+    },
+    {
+      name: "Riya Nair",
+      email: "riya@demo.groupproof.local",
+      tag: "Research & Docs",
+    },
+    {
+      name: "Kabir Sharma",
+      email: "kabir@demo.groupproof.local",
+      tag: "Testing & Demo",
+    },
+    {
+      name: "Rohan Kulkarni",
+      email: "rohan@demo.groupproof.local",
+      tag: "Member",
+    },
+  ] as const;
+
+  const fallbackMatchedStudents = demoUsers.filter((u) => u.role === "student");
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f6f7f5] dark:bg-[#0b100f]">
+    <div className="min-h-screen flex flex-col lg:flex-row items-stretch bg-slate-50 dark:bg-[#080d0c]">
       {/* Left Half (50%): Full-height team collaboration image */}
-      <div className="relative w-full h-44 sm:h-56 lg:w-1/2 lg:min-h-screen shrink-0 overflow-hidden bg-[#102420]">
+      <div className="relative w-full h-48 sm:h-56 lg:w-1/2 lg:h-auto lg:min-h-screen self-stretch shrink-0 overflow-hidden bg-slate-900">
         <Image
           src="/signup.jpg"
           alt="Students collaborating around a table with laptops and research notes"
           fill
           priority
           unoptimized
-          className="object-cover"
+          className="object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/15 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-slate-950/15 pointer-events-none" />
       </div>
 
-      {/* Right Half (50%): Clean centered Sign In panel */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-between px-5 sm:px-10 py-6">
-        <div className="flex items-center justify-between gap-3">
+      {/* Right Half (50%): Ambient teal/slate mesh + elevated auth card */}
+      <div className="relative w-full lg:w-1/2 flex flex-col justify-between px-5 sm:px-10 py-6 overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(15,118,110,0.11),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(20,184,166,0.08),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(20,184,166,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(15,118,110,0.12),transparent_55%)]"
+        />
+
+        {/* Top Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-3">
           <BrandLogo />
           <div className="flex items-center gap-2">
             {currentUser && (
               <Link
-                href={currentUser.role === "teacher" ? "/teacher" : "/student"}
-                className="text-xs px-3 py-1.5 rounded-md bg-[#0f766e] text-white font-medium hover:bg-[#0b5d56] active:scale-[0.98] transition-all duration-200 cursor-pointer"
+                href="/dashboard"
+                className="text-xs px-3 py-1.5 rounded-lg bg-teal-700 text-white font-medium hover:bg-teal-600 active:scale-[0.98] transition-all duration-200 cursor-pointer shadow-xs"
               >
                 Dashboard →
               </Link>
@@ -126,53 +163,51 @@ export function LoginClient({
           </div>
         </div>
 
-        <div className="max-w-md w-full mx-auto my-auto py-8 space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-              Every role counts. Every effort shows.
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-[#102420] dark:text-[#eef3f1]">
-              Sign in to GroupProof
-            </h1>
-            <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-              Enter your email and password to access your workspace.
-            </p>
-          </div>
+        {/* Centered Elevated Card + Quick Demo Strip */}
+        <div className="relative z-10 max-w-md w-full mx-auto my-auto py-8 space-y-4">
+          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 shadow-xl shadow-slate-900/5 dark:shadow-black/35 backdrop-blur-sm p-7 sm:p-8 space-y-6">
+            <div className="space-y-1.5 text-center sm:text-left">
+              <p className="text-[11px] font-mono uppercase tracking-widest text-teal-700 dark:text-teal-400 font-semibold">
+                Every role counts. Every effort shows.
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                Welcome back
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Sign in to access your project ledger, peer confirmations, and
+                viva preparation tools.
+              </p>
+            </div>
 
-          <div className="rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-6 space-y-5 shadow-xs hover:border-blue-600/30 dark:hover:border-blue-400/30 transition-all duration-200">
-            {/* Role Toggle */}
+            {/* Segmented Student / Teacher Selector */}
             <div
-              className="grid grid-cols-2 gap-2"
+              className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60"
               role="group"
               aria-label="Account role"
             >
               <button
                 type="button"
                 onClick={() => setSelectedRole("student")}
-                className={`p-2.5 rounded-md border text-left text-xs transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                   selectedRole === "student"
-                    ? "border-[#0f766e] bg-[#0f766e]/10 text-[#102420] dark:text-[#eef3f1] shadow-xs"
-                    : "border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7] hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60"
+                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
               >
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                  <span>Student</span>
-                </div>
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Student</span>
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedRole("teacher")}
-                className={`p-2.5 rounded-md border text-left text-xs transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
                   selectedRole === "teacher"
-                    ? "border-[#0f766e] bg-[#0f766e]/10 text-[#102420] dark:text-[#eef3f1] shadow-xs"
-                    : "border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7] hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60"
+                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
               >
-                <div className="flex items-center gap-1.5 font-semibold">
-                  <BookOpenCheck className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                  <span>Teacher</span>
-                </div>
+                <BookOpenCheck className="w-3.5 h-3.5" />
+                <span>Teacher</span>
               </button>
             </div>
 
@@ -180,34 +215,38 @@ export function LoginClient({
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-xs font-medium mb-1"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Email Address
                 </label>
-                <input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={
-                    selectedRole === "teacher"
-                      ? "faculty@college.edu"
-                      : "student@college.edu"
-                  }
-                  className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] hover:border-[#0f766e]/50 focus:outline-none focus:ring-2 focus:ring-[#0f766e] transition-colors"
-                />
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/60 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500 transition-all duration-200">
+                  <Mail className="w-4 h-4 ml-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={
+                      selectedRole === "teacher"
+                        ? "faculty@college.edu"
+                        : "student@college.edu"
+                    }
+                    className="w-full px-3 py-2.5 text-sm bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-xs font-medium mb-1"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Password
                 </label>
-                <div className="relative">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/60 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500 transition-all duration-200">
+                  <Lock className="w-4 h-4 ml-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
@@ -216,13 +255,13 @@ export function LoginClient({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-3 pr-10 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] hover:border-[#0f766e]/50 focus:outline-none focus:ring-2 focus:ring-[#0f766e] transition-colors"
+                    className="w-full px-3 py-2.5 text-sm bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 px-2.5 inline-flex items-center text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] transition-colors cursor-pointer"
+                    className="px-3 py-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -236,7 +275,7 @@ export function LoginClient({
               {error && (
                 <div
                   role="alert"
-                  className="p-2.5 text-xs rounded-md border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                  className="p-3 text-xs rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
                 >
                   {error}
                 </div>
@@ -245,61 +284,62 @@ export function LoginClient({
               <button
                 type="submit"
                 disabled={loading || demoLoadingRole !== null}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-md active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 hover:from-teal-600 hover:to-teal-500 text-white shadow-md shadow-teal-900/15 hover:shadow-lg hover:shadow-teal-900/20 active:scale-[0.99] disabled:opacity-50 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
               >
-                <KeyRound className="w-4 h-4" />
                 <span>{loading ? "Signing in..." : "Sign In"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            <div className="pt-3 border-t border-[#d5dcd8] dark:border-[#253330] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-              <span>Don&apos;t have an account yet?</span>
+            <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>Want to switch between Teacher &amp; Student demo?</span>
               <Link
-                href="/register"
-                className="font-semibold text-[#0f766e] dark:text-teal-400 hover:underline transition-opacity hover:opacity-85 cursor-pointer"
+                href="/dashboard"
+                className="font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-600 dark:hover:text-teal-300 hover:underline transition-colors cursor-pointer"
               >
-                Sign up →
+                Dashboard Access →
               </Link>
             </div>
           </div>
 
-          {/* Discreet Quick Demo Access for Hackathon Judges */}
+          {/* Discreet Quick Demo Access Box */}
           {demoMode && (
-            <div className="rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3 hover:border-blue-600/40 dark:hover:border-blue-400/40 transition-all duration-200">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-sm p-4 space-y-3 shadow-sm">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#102420] dark:text-[#eef3f1]">
-                  <Sparkles className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                  <span>Quick Demo Access for Reviewers</span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  <Sparkles className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <span>Quick Demo Access</span>
                 </div>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300">
-                  Pre-seeded
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
+                  Judge Preview
                 </span>
               </div>
-              <p className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
-                Explore Smart Campus Energy Monitor with multi-domain logs, Red
-                Zone alerts, and role-separated viva tools in one click.
-              </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={loading || demoLoadingRole !== null}
-                  onClick={() => void handleDemoQuickAccess({ role: "student" })}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                  aria-expanded={studentPickerOpen}
+                  onClick={() => setStudentPickerOpen((prev) => !prev)}
+                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full border active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer ${
+                    studentPickerOpen
+                      ? "border-teal-600 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 shadow-xs"
+                      : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:border-teal-600/60 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-800 dark:hover:text-teal-200"
+                  }`}
                 >
-                  <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                  <span>
-                    {demoLoadingRole === "student"
-                      ? "Loading..."
-                      : "Try as Student"}
-                  </span>
+                  <GraduationCap className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                  <span>Try as Student</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      studentPickerOpen ? "rotate-180" : ""
+                    }`}
+                  />
                 </button>
                 <button
                   type="button"
                   disabled={loading || demoLoadingRole !== null}
                   onClick={() => void handleDemoQuickAccess({ role: "teacher" })}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-[#0f766e]/40 bg-[#0f766e]/8 text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white hover:border-[#0f766e] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full border border-teal-600/35 bg-teal-600/10 text-teal-800 dark:text-teal-200 hover:bg-teal-700 hover:text-white hover:border-teal-700 active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
                 >
                   <BookOpenCheck className="w-3.5 h-3.5" />
                   <span>
@@ -310,31 +350,48 @@ export function LoginClient({
                 </button>
               </div>
 
-              {students.length > 1 && (
-                <div className="pt-2 border-t border-[#d5dcd8] dark:border-[#253330] flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-mono text-[#4b5f5a] dark:text-[#98aca7] mr-1">
-                    Teammates:
-                  </span>
-                  {students.map((u) => (
-                    <button
-                      key={u.id}
-                      type="button"
-                      disabled={loading || demoLoadingRole !== null}
-                      onClick={() =>
-                        void handleDemoQuickAccess({ userId: u.id })
-                      }
-                      className="px-2 py-0.5 text-[11px] rounded-sm border border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-                    >
-                      {u.name.split(" ")[0]}
-                    </button>
-                  ))}
+              {studentPickerOpen && (
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {DEMO_STUDENT_OPTIONS.map((stu) => {
+                    const matched = fallbackMatchedStudents.find(
+                      (u) => u.name.toLowerCase() === stu.name.toLowerCase()
+                    );
+                    const isLoadingThis =
+                      demoLoadingRole === stu.email ||
+                      (matched && demoLoadingRole === matched.id);
+                    return (
+                      <button
+                        key={stu.email}
+                        type="button"
+                        disabled={loading || demoLoadingRole !== null}
+                        onClick={() =>
+                          void handleDemoQuickAccess(
+                            matched
+                              ? { userId: matched.id }
+                              : { role: "student", demoEmail: stu.email }
+                          )
+                        }
+                        className="flex items-center justify-between gap-2 px-3 py-2 text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 shadow-xs hover:border-teal-500 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                            {isLoadingThis ? "Signing in..." : stu.name}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {stu.tag}
+                          </div>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
         </div>
 
-        <p className="text-[11px] text-center text-[#4b5f5a] dark:text-[#98aca7]">
+        <p className="relative z-10 text-[11px] text-center text-slate-500 dark:text-slate-400">
           GroupProof · Every role counts. Every effort shows.
         </p>
       </div>

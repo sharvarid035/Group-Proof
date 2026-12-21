@@ -81,6 +81,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  await revokeCurrentSession();
   const session = repository.createSession(result.user.id);
   const res = NextResponse.json({ user: result.user });
   attachSessionCookie(res, session.token);

@@ -5,8 +5,13 @@ import { LoginClient } from "@/components/LoginClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string; role?: string }>;
+}) {
   const currentUser = await getCurrentSessionUser();
+  const params = await searchParams;
   const demoMode = isDemoModeEnabled();
   // Never enumerate real users; only return fictional is_demo=1 profiles in explicit demo mode
   const demoUsers = demoMode
@@ -23,6 +28,8 @@ export default async function LoginPage() {
       currentUser={currentUser}
       demoMode={demoMode}
       demoUsers={demoUsers}
+      initialEmail={typeof params.email === "string" ? params.email : ""}
+      initialRole={params.role === "teacher" ? "teacher" : undefined}
     />
   );
 }
