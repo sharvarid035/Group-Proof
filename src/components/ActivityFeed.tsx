@@ -118,10 +118,10 @@ export function ActivityFeed({
               key={mode}
               type="button"
               onClick={() => setFilterMode(mode)}
-              className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer transition-colors ${
+              className={`px-2.5 py-1 text-xs rounded-md border cursor-pointer active:scale-[0.98] transition-all duration-200 ${
                 filterMode === mode
                   ? "bg-[#0f766e] text-white border-[#0f766e]"
-                  : "border-[#d5dcd8] dark:border-[#253330] hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
+                  : "border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
               }`}
             >
               {mode === "all"
@@ -183,7 +183,7 @@ export function ActivityFeed({
                 : null;
 
             return (
-              <div key={item.id} className="p-4 space-y-2.5 text-xs">
+              <div key={item.id} className="p-4 space-y-2.5 text-xs hover:bg-[#f6f7f5]/80 dark:hover:bg-[#0b100f]/60 transition-colors">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -214,7 +214,7 @@ export function ActivityFeed({
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e] text-[#0f766e] dark:text-teal-400 font-mono text-[11px] shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 text-[#0f766e] dark:text-teal-400 font-mono text-[11px] shrink-0 cursor-pointer"
                     >
                       <span>Evidence Link</span>
                       <ExternalLink className="w-3 h-3" />

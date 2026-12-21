@@ -10,8 +10,9 @@ import {
 
 /**
  * Explicit Demo Mode quick sign-in endpoint.
- * - Disabled entirely when demo mode is off (e.g., production without GROUPPROOF_DEMO_MODE=true).
+ * - Disabled when GROUPPROOF_DEMO_MODE=false.
  * - Only authenticates fictional accounts marked `is_demo = 1` (NEVER real accounts).
+ * - Supports either `{ userId }` or one-click `{ role: "student" | "teacher" }`.
  */
 export async function POST(req: NextRequest) {
   if (!isDemoModeEnabled()) {
@@ -34,11 +35,14 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json().catch(() => null)) as {
     userId?: unknown;
+    role?: unknown;
   } | null;
 
   const userId = clampText(body?.userId, 64);
-  if (!userId) {
-    // Allow frontend to trigger explicit demo seed initialization
+  const requestedRole =
+    body?.role === "student" || body?.role === "teacher" ? body.role : null;
+
+  if (!userId && !requestedRole) {
     const demoUsers = repository.listDemoUsers().map((u) => ({
       id: u.id,
       name: u.name,
@@ -48,7 +52,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ demoUsers });
   }
 
-  const user = repository.getUserById(userId);
+  const demoUsers = repository.listDemoUsers();
+  const user = userId
+    ? repository.getUserById(userId)
+    : demoUsers.find((u) => u.role === requestedRole) ?? null;
+
   if (!user || !user.isDemo) {
     return NextResponse.json(
       { error: "Requested account is not an available fictional demo user." },

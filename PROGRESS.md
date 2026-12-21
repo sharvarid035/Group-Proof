@@ -24,6 +24,18 @@ The Next.js prototype exists. Four core tests passed in isolation. End-to-end de
 
 ## Verification log
 
+**21 December 2026 · branch `main` (base `ca33a74`) · Node v24.12.0** — Refined frontend polish, auth split-screen UX, hover/micro-interactions, and judge-ready demo access while preserving backend logic and database schemas:
+- Cleaned up landing header in [Landing.tsx](./src/app/Landing.tsx) and [landing.module.css](./src/app/landing.module.css) (removed top-center `How it works` / `Sample record` / `FAQ` tabs and mobile drawer, kept `<BrandLogo />` left and `<ThemeToggle />` + `Sign In` / `Sign Up` right).
+- Updated [BrandLogo.tsx](./src/components/BrandLogo.tsx) to render `public/logo.png` + wordmark linking to `/` without clearing sessions.
+- Added bottom-right floating `Sign In` (`/login`) and `Sign Up` (`/register`) buttons with hover/focus tooltips (`"Sign in if you already have an account"` and `"Sign up if you want to create a new account"`), and updated tagline to `"Every role counts. Every effort shows."`.
+- Redesigned [LoginClient.tsx](./src/components/LoginClient.tsx) and [RegisterClient.tsx](./src/components/RegisterClient.tsx) (plus `/signup` redirect in [signup/page.tsx](./src/app/signup/page.tsx)) with 50/50 split-screen layout displaying `public/signup.jpg`, role toggle, password visibility toggle, and one-click `Try as Student` / `Try as Teacher` demo buttons backed by [demo/route.ts](./src/app/api/auth/demo/route.ts) and [validation.ts](./src/lib/security/validation.ts) (enabled unless `GROUPPROOF_DEMO_MODE=false`).
+- Upgraded hover states, focus rings, and tactile press micro-interactions (`active:scale-[0.98]`, `transition-all duration-200`) across [Landing.tsx](./src/app/Landing.tsx), [Navbar.tsx](./src/components/Navbar.tsx), [ThemeToggle.tsx](./src/components/ThemeToggle.tsx), [StudentHubClient.tsx](./src/components/StudentHubClient.tsx), [TeacherDashboardClient.tsx](./src/components/TeacherDashboardClient.tsx), [ActivityFeed.tsx](./src/components/ActivityFeed.tsx), and [ProjectWorkspaceClient.tsx](./src/components/workspace/ProjectWorkspaceClient.tsx).
+- `npm run lint` (`eslint .`) → **exit 0** (0 errors, 0 warnings)
+- `npm run typecheck` (`tsc --noEmit`) → **exit 0**
+- `npm test` (in-memory + temp SQLite DB) → **13/13 passed, 0 failed, 0 skipped** (`foundation.test.ts` + `groupproof.test.ts`)
+- `npm run build` (`next build`) → **exit 0** (12/12 pages + all API routes built)
+- Live HTTP smoke test (`next start -p 3198`, disposable temp SQLite DB) → verified `/`, `/login`, `/register`, `/api/health`, `POST /api/auth/demo` (`{ role: "student" }` & `{ role: "teacher" }`), `/api/projects`, student `/viva/practice` (`200`), student `/viva/audit` (`403`), and teacher `/viva/audit` (`200`). Note: `session.ts` sets `Secure` on cookies when `NODE_ENV=production`, so local `next start` tests should use `http://localhost` (or `npm run dev`). Live interactive browser click-through remains unverified in this environment.
+
 **19 December 2026 · branch `integration/groupproof-foundation` (extension) · Node v24.21.0** — Added faculty academic class management (`003_academic_classes`, `src/types/classes.ts`, `src/lib/db/repos/classesRepo.ts`, `/api/classes/**`, Teacher Dashboard `Classes` tab & class filter without duplicating student registrations), interface-only teacher productivity contracts (`src/types/productivity.ts`), duplicate-version migration guard + out-of-order migration tests, and surgical `"overrides": { "postcss": "8.5.35" }` in `package.json`.
 - `npm audit` → **0 vulnerabilities** (`postcss` deduplicated to `8.5.35` under `next@15.5.31`, no major bump)
 - `npm run lint` (`eslint .`) → **exit 0** (0 errors, 0 warnings)

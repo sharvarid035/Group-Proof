@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpenCheck,
+  Eye,
+  EyeOff,
   GraduationCap,
   KeyRound,
-  ShieldCheck,
   Sparkles,
-  Users,
 } from "lucide-react";
-import type { PublicUser, User } from "@/types/domain";
+import type { PublicUser, User, UserRole } from "@/types/domain";
 import { BrandLogo } from "./BrandLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -28,12 +29,18 @@ export function LoginClient({
   demoUsers: initialDemoUsers,
 }: LoginClientProps) {
   const router = useRouter();
+  const [selectedRole, setSelectedRole] = useState<UserRole>(
+    currentUser?.role ?? "student"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<UserRole | string | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
-  const [demoUsers, setDemoUsers] = useState<PublicUser[]>(initialDemoUsers);
-  const [loadingDemo, setLoadingDemo] = useState(false);
+  const [demoUsers] = useState<PublicUser[]>(initialDemoUsers);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,39 +66,17 @@ export function LoginClient({
     }
   };
 
-  const handleInitDemo = async () => {
-    setLoadingDemo(true);
+  const handleDemoQuickAccess = async (payload: {
+    role?: UserRole;
+    userId?: string;
+  }) => {
+    setDemoLoadingRole(payload.userId ?? payload.role ?? "demo");
     setError(null);
     try {
       const res = await fetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const data = (await res.json()) as {
-        demoUsers?: PublicUser[];
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(data.error ?? "Unable to initialize demo mode.");
-        return;
-      }
-      setDemoUsers(data.demoUsers ?? []);
-    } catch {
-      setError("Network error while loading fictional demo accounts.");
-    } finally {
-      setLoadingDemo(false);
-    }
-  };
-
-  const handleDemoSignIn = async (userId: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/auth/demo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json()) as { user?: User; error?: string };
       if (!res.ok || !data.user) {
@@ -103,94 +88,92 @@ export function LoginClient({
     } catch {
       setError("Network error while starting demo session.");
     } finally {
-      setLoading(false);
+      setDemoLoadingRole(null);
     }
   };
 
   const students = demoUsers.filter((u) => u.role === "student");
-  const teachers = demoUsers.filter((u) => u.role === "teacher");
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="border-b border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            {/* Logo always links to public homepage "/" */}
-            <BrandLogo />
-            <span className="hidden sm:inline text-xs text-[#4b5f5a] dark:text-[#98aca7] border-l border-[#d5dcd8] dark:border-[#253330] pl-3">
-              Contribution Evidence & Viva Review
-            </span>
-          </div>
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f6f7f5] dark:bg-[#0b100f]">
+      {/* Left Half (50%): Full-height team collaboration image */}
+      <div className="relative w-full h-44 sm:h-56 lg:w-1/2 lg:min-h-screen shrink-0 overflow-hidden bg-[#102420]">
+        <Image
+          src="/signup.jpg"
+          alt="Students collaborating around a table with laptops and research notes"
+          fill
+          priority
+          unoptimized
+          className="object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/15 pointer-events-none" />
+      </div>
+
+      {/* Right Half (50%): Clean centered Sign In panel */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-between px-5 sm:px-10 py-6">
+        <div className="flex items-center justify-between gap-3">
+          <BrandLogo />
           <div className="flex items-center gap-2">
             {currentUser && (
               <Link
                 href={currentUser.role === "teacher" ? "/teacher" : "/student"}
-                className="text-xs px-3 py-1.5 rounded-md bg-[#0f766e] text-white font-medium hover:bg-[#0b5d56] transition-colors"
+                className="text-xs px-3 py-1.5 rounded-md bg-[#0f766e] text-white font-medium hover:bg-[#0b5d56] active:scale-[0.98] transition-all duration-200 cursor-pointer"
               >
-                Open Dashboard →
+                Dashboard →
               </Link>
             )}
             <ThemeToggle />
           </div>
         </div>
-      </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 space-y-5">
-          <div className="space-y-2.5">
+        <div className="max-w-md w-full mx-auto my-auto py-8 space-y-5">
+          <div className="space-y-1.5">
             <p className="text-[11px] font-mono uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-              Secure Workspace Access
+              Every role counts. Every effort shows.
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+            <h1 className="text-2xl font-bold tracking-tight text-[#102420] dark:text-[#eef3f1]">
               Sign in to GroupProof
             </h1>
-            <p className="text-sm text-[#4b5f5a] dark:text-[#98aca7] leading-relaxed">
-              Access your group project evidence ledger, peer verification feed,
-              Red Zone monitoring signals, and role-separated viva tools.
+            <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
+              Enter your email and password to access your workspace.
             </p>
           </div>
 
-          <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] divide-y divide-[#d5dcd8] dark:divide-[#253330]">
-            <div className="p-3.5 flex items-start gap-3">
-              <ShieldCheck className="w-4 h-4 text-[#0f766e] dark:text-teal-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs font-semibold">Protected Role Boundaries</p>
-                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-                  Scrypt password hashing, server-validated session tokens, and
-                  authorized faculty provisioning.
-                </p>
-              </div>
-            </div>
-            <div className="p-3.5 flex items-start gap-3">
-              <Users className="w-4 h-4 text-[#0f766e] dark:text-teal-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs font-semibold">Invisible Work & Shared Credit</p>
-                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-                  Track research, debugging, mentoring, and failed experiments
-                  alongside code and documentation.
-                </p>
-              </div>
-            </div>
-            <div className="p-3.5 flex items-start gap-3">
-              <Sparkles className="w-4 h-4 text-[#0f766e] dark:text-teal-400 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs font-semibold">Faculty-Controlled Review</p>
-                <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-                  Warnings and viva prompts support discussion only—never
-                  automatic grading or misconduct claims.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-6 space-y-5">
-            <div>
-              <h2 className="text-lg font-semibold">Account Sign In</h2>
-              <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-                Enter your registered email and password.
-              </p>
+          <div className="rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-6 space-y-5 shadow-xs hover:border-blue-600/30 dark:hover:border-blue-400/30 transition-all duration-200">
+            {/* Role Toggle */}
+            <div
+              className="grid grid-cols-2 gap-2"
+              role="group"
+              aria-label="Account role"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedRole("student")}
+                className={`p-2.5 rounded-md border text-left text-xs transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  selectedRole === "student"
+                    ? "border-[#0f766e] bg-[#0f766e]/10 text-[#102420] dark:text-[#eef3f1] shadow-xs"
+                    : "border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7] hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                  <span>Student</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRole("teacher")}
+                className={`p-2.5 rounded-md border text-left text-xs transition-all duration-200 active:scale-[0.98] cursor-pointer ${
+                  selectedRole === "teacher"
+                    ? "border-[#0f766e] bg-[#0f766e]/10 text-[#102420] dark:text-[#eef3f1] shadow-xs"
+                    : "border-[#d5dcd8] dark:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7] hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <BookOpenCheck className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                  <span>Teacher</span>
+                </div>
+              </button>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -208,8 +191,12 @@ export function LoginClient({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@college.edu"
-                  className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+                  placeholder={
+                    selectedRole === "teacher"
+                      ? "faculty@college.edu"
+                      : "student@college.edu"
+                  }
+                  className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] hover:border-[#0f766e]/50 focus:outline-none focus:ring-2 focus:ring-[#0f766e] transition-colors"
                 />
               </div>
 
@@ -220,16 +207,30 @@ export function LoginClient({
                 >
                   Password
                 </label>
-                <input
-                  id="login-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
-                />
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full pl-3 pr-10 py-2 text-sm rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] hover:border-[#0f766e]/50 focus:outline-none focus:ring-2 focus:ring-[#0f766e] transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 px-2.5 inline-flex items-center text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {error && (
@@ -243,85 +244,88 @@ export function LoginClient({
 
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 transition-colors cursor-pointer"
+                disabled={loading || demoLoadingRole !== null}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-md active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
               >
                 <KeyRound className="w-4 h-4" />
-                <span>{loading ? "Signing in..." : "Sign in"}</span>
+                <span>{loading ? "Signing in..." : "Sign In"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
             <div className="pt-3 border-t border-[#d5dcd8] dark:border-[#253330] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
-              <span>New student or invited faculty?</span>
+              <span>Don&apos;t have an account yet?</span>
               <Link
                 href="/register"
-                className="font-semibold text-[#0f766e] dark:text-teal-400 hover:underline"
+                className="font-semibold text-[#0f766e] dark:text-teal-400 hover:underline transition-opacity hover:opacity-85 cursor-pointer"
               >
-                Create an account →
+                Sign up →
               </Link>
             </div>
           </div>
 
+          {/* Discreet Quick Demo Access for Hackathon Judges */}
           {demoMode && (
-            <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#0f766e] dark:text-teal-400">
-                    Demo Environment (Fictional Data Only)
-                  </h3>
-                  <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7] mt-0.5">
-                    Explicitly enabled for local hackathon walkthroughs. Disabled
-                    automatically in production unless{" "}
-                    <code className="font-mono">GROUPPROOF_DEMO_MODE=true</code>.
-                  </p>
+            <div className="rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3 hover:border-blue-600/40 dark:hover:border-blue-400/40 transition-all duration-200">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#102420] dark:text-[#eef3f1]">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                  <span>Quick Demo Access for Reviewers</span>
                 </div>
-                {demoUsers.length === 0 && (
-                  <button
-                    type="button"
-                    disabled={loadingDemo}
-                    onClick={() => void handleInitDemo()}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[#0f766e] text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white transition-colors cursor-pointer"
-                  >
-                    {loadingDemo ? "Loading..." : "Load Fictional Demo Project"}
-                  </button>
-                )}
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-[#0f766e]/10 text-[#0f766e] dark:text-teal-300">
+                  Pre-seeded
+                </span>
+              </div>
+              <p className="text-[11px] text-[#4b5f5a] dark:text-[#98aca7]">
+                Explore Smart Campus Energy Monitor with multi-domain logs, Red
+                Zone alerts, and role-separated viva tools in one click.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={loading || demoLoadingRole !== null}
+                  onClick={() => void handleDemoQuickAccess({ role: "student" })}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+                  <span>
+                    {demoLoadingRole === "student"
+                      ? "Loading..."
+                      : "Try as Student"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={loading || demoLoadingRole !== null}
+                  onClick={() => void handleDemoQuickAccess({ role: "teacher" })}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-[#0f766e]/40 bg-[#0f766e]/8 text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white hover:border-[#0f766e] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
+                >
+                  <BookOpenCheck className="w-3.5 h-3.5" />
+                  <span>
+                    {demoLoadingRole === "teacher"
+                      ? "Loading..."
+                      : "Try as Teacher"}
+                  </span>
+                </button>
               </div>
 
-              {demoUsers.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {students.length > 1 && (
+                <div className="pt-2 border-t border-[#d5dcd8] dark:border-[#253330] flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-mono text-[#4b5f5a] dark:text-[#98aca7] mr-1">
+                    Teammates:
+                  </span>
                   {students.map((u) => (
                     <button
                       key={u.id}
                       type="button"
-                      disabled={loading}
-                      onClick={() => void handleDemoSignIn(u.id)}
-                      className="flex items-center justify-between px-3 py-2 text-left text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e] hover:bg-[#0f766e]/5 transition-colors cursor-pointer"
+                      disabled={loading || demoLoadingRole !== null}
+                      onClick={() =>
+                        void handleDemoQuickAccess({ userId: u.id })
+                      }
+                      className="px-2 py-0.5 text-[11px] rounded-sm border border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 cursor-pointer"
                     >
-                      <span className="inline-flex items-center gap-2 font-medium">
-                        <GraduationCap className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                        {u.name}
-                      </span>
-                      <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm border border-[#d5dcd8] dark:border-[#253330]">
-                        Student Demo
-                      </span>
-                    </button>
-                  ))}
-                  {teachers.map((u) => (
-                    <button
-                      key={u.id}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void handleDemoSignIn(u.id)}
-                      className="sm:col-span-2 flex items-center justify-between px-3 py-2 text-left text-xs rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5 hover:bg-[#0f766e]/10 transition-colors cursor-pointer"
-                    >
-                      <span className="inline-flex items-center gap-2 font-medium">
-                        <BookOpenCheck className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
-                        {u.name}
-                      </span>
-                      <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-[#0f766e] text-white">
-                        Faculty Demo
-                      </span>
+                      {u.name.split(" ")[0]}
                     </button>
                   ))}
                 </div>
@@ -329,7 +333,11 @@ export function LoginClient({
             </div>
           )}
         </div>
-      </main>
+
+        <p className="text-[11px] text-center text-[#4b5f5a] dark:text-[#98aca7]">
+          GroupProof · Every role counts. Every effort shows.
+        </p>
+      </div>
     </div>
   );
 }

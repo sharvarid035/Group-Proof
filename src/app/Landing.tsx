@@ -11,14 +11,14 @@ import {
   CirclePlay,
   CodeXml,
   FileCheck2,
-  Menu,
+  LogIn,
   MessageCircleQuestion,
   Plus,
   Sparkles,
   TestTubeDiagonal,
+  UserPlus,
   Users,
   Video,
-  X,
 } from "lucide-react";
 import type { UserRole } from "@/types/domain";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -100,7 +100,7 @@ const faq = [
   ],
   [
     "Can I explore the platform before creating a class project?",
-    "Yes. When demo mode is enabled in a local environment, the sign-in page offers fictional demo profiles for exploring the Smart Campus Energy Monitor sample project.",
+    "Yes. Use the Quick Demo Access options on the Sign In or Sign Up pages to explore the Smart Campus Energy Monitor sample project as a Student or Teacher in one click.",
   ],
   [
     "Does viva question generation require a live AI API key?",
@@ -115,7 +115,6 @@ export default function Landing({
   role?: UserRole;
   userName?: string;
 }) {
-  const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const item = examples[index];
   const dashboardHref = role
@@ -128,16 +127,6 @@ export default function Landing({
     <div id="top" className={s.page}>
       <header className={s.wrap}>
         <BrandLogo />
-        <nav
-          id="landing-nav"
-          aria-label="Homepage sections"
-          className={open ? s.open : ""}
-          onClick={() => setOpen(false)}
-        >
-          <a href="#how">How it works</a>
-          <a href="#example">Sample record</a>
-          <a href="#faq">FAQ</a>
-        </nav>
         <div className={s.actions}>
           <ThemeToggle />
           {role ? (
@@ -148,24 +137,14 @@ export default function Landing({
           ) : (
             <>
               <Link className={s.sign} href="/login">
-                Sign in
+                Sign In
               </Link>
               <Link className={s.primary} href="/register">
-                <span>Get started</span>
+                <span>Sign Up</span>
                 <ArrowUpRight size={16} />
               </Link>
             </>
           )}
-          <button
-            type="button"
-            className={s.menu}
-            aria-label="Toggle navigation"
-            aria-controls="landing-nav"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X size={18} /> : <Menu size={18} />}
-          </button>
         </div>
       </header>
 
@@ -174,21 +153,22 @@ export default function Landing({
           <div>
             <div className={s.kicker}>
               <span />
-              Academic contribution evidence
+              Every role counts. Every effort shows.
             </div>
             <h1>
               Give credit where it&apos;s <em>due.</em>
             </h1>
             <p>
-              Connect coding, research, testing, debugging, and mentoring to
-              verifiable evidence so every student team member is reviewed fairly.
+              Every role counts. Every effort shows. Connect coding, research,
+              testing, debugging, and mentoring to verifiable evidence so every
+              student team member is reviewed fairly.
             </p>
             <div className={s.buttons}>
               <Link className={s.primary} href={dashboardHref}>
                 <span>
                   {role
                     ? `Open ${userName ? userName.split(" ")[0] + "'s " : ""}dashboard`
-                    : "Sign in to workspace"}
+                    : "Explore workspace"}
                 </span>
                 <ArrowRight size={18} />
               </Link>
@@ -302,13 +282,56 @@ export default function Landing({
         </section>
       </main>
 
-      <footer className={s.wrap}>
-        <BrandLogo />
+      <footer className={`${s.wrap} ${s.footer}`}>
+        <div className={s.footerBrand}>
+          <BrandLogo />
+          <span className={s.footerTagline}>
+            Every role counts. Every effort shows.
+          </span>
+        </div>
         <Link className={s.footerCta} href={dashboardHref}>
           <span>{role ? "Open dashboard" : "Enter GroupProof"}</span>
           <ArrowRight size={16} />
         </Link>
       </footer>
+
+      {/* Bottom-Right Sign In & Sign Up Floating Action Cluster with Hover Tooltips */}
+      <div
+        className="fixed bottom-5 right-5 z-30 flex items-center gap-2.5 p-1.5 rounded-xl border border-[#d5dcd8] dark:border-[#253330] bg-white/95 dark:bg-[#121a18]/95 backdrop-blur-md shadow-lg"
+        aria-label="Account access"
+      >
+        <div className="relative group">
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute bottom-full right-0 mb-2.5 w-max max-w-[230px] rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#102420] dark:bg-[#eef3f1] px-2.5 py-1.5 text-[11px] font-medium text-white dark:text-[#102420] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200"
+          >
+            Sign in if you already have an account
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
+          >
+            <LogIn className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
+            <span>Sign In</span>
+          </Link>
+        </div>
+
+        <div className="relative group">
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute bottom-full right-0 mb-2.5 w-max max-w-[230px] rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#102420] dark:bg-[#eef3f1] px-2.5 py-1.5 text-[11px] font-medium text-white dark:text-[#102420] shadow-md opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200"
+          >
+            Sign up if you want to create a new account
+          </div>
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0f766e] text-white border border-[#0f766e] hover:bg-[#0b5d56] hover:border-[#0b5d56] hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Sign Up</span>
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

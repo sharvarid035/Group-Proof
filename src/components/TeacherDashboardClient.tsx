@@ -353,7 +353,7 @@ export function TeacherDashboardClient({
           {classScopedProjects.map((proj) => (
             <div
               key={proj.id}
-              className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 flex items-center justify-between gap-3"
+              className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 flex items-center justify-between gap-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md transition-all duration-200"
             >
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold truncate">{proj.name}</h3>
@@ -363,7 +363,7 @@ export function TeacherDashboardClient({
               </div>
               <Link
                 href={`/projects/${proj.id}?tab=${tab}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] active:scale-[0.98] transition-all duration-200 shrink-0 cursor-pointer"
               >
                 <span>Open</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export function TeacherDashboardClient({
                   key={id}
                   type="button"
                   onClick={() => setSection(id)}
-                  className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`flex items-center gap-2 px-2.5 py-2 rounded-md text-xs font-medium whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
                     active
                       ? "bg-[#0f766e] text-white"
                       : "text-[#4b5f5a] dark:text-[#98aca7] hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:text-[#102420] dark:hover:text-[#eef3f1]"
@@ -466,7 +466,7 @@ export function TeacherDashboardClient({
             <div className="space-y-6">
               {/* Real KPI Summary */}
               <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
                     <FolderKanban className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
                     <span>Monitored Projects</span>
@@ -475,7 +475,7 @@ export function TeacherDashboardClient({
                     {classScopedProjects.length}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
                     <Users className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
                     <span>Students</span>
@@ -484,7 +484,7 @@ export function TeacherDashboardClient({
                     {scopedStudentCount}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
                     <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                     <span>Needs Attention</span>
@@ -499,7 +499,7 @@ export function TeacherDashboardClient({
                     {projectsNeedingAttention}
                   </div>
                 </div>
-                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+                <div className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-1.5 text-xs text-[#4b5f5a] dark:text-[#98aca7]">
                     <FileSearch className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     <span>Pending Reviews</span>
@@ -535,7 +535,7 @@ export function TeacherDashboardClient({
                   <button
                     type="submit"
                     disabled={linking}
-                    className="px-4 py-1.5 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-1.5 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] disabled:opacity-50 transition-all duration-200 cursor-pointer"
                   >
                     {linking ? "Linking..." : "Add Project"}
                   </button>
@@ -603,7 +603,7 @@ export function TeacherDashboardClient({
                       return (
                         <div
                           key={proj.id}
-                          className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3"
+                          className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 space-y-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md hover:bg-[#fcfdfd] dark:hover:bg-[#16211f] transition-all duration-200"
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                             <div className="space-y-1 min-w-0">
@@ -628,7 +628,7 @@ export function TeacherDashboardClient({
 
                             <Link
                               href={`/projects/${proj.id}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] shrink-0 self-start"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] transition-all duration-200 shrink-0 self-start cursor-pointer"
                             >
                               <span>Open Workspace</span>
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -673,7 +673,7 @@ export function TeacherDashboardClient({
                     {scopedRecentActivity.map((item) => (
                       <div
                         key={item.id}
-                        className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="py-2.5 px-2 -mx-2 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-[#eff2f0]/70 dark:hover:bg-[#192422]/70 transition-colors"
                       >
                         <div className="min-w-0">
                           <Link
@@ -848,7 +848,7 @@ export function TeacherDashboardClient({
                   {classes.map((cls) => (
                     <div
                       key={cls.id}
-                      className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3"
+                      className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 space-y-3 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md transition-all duration-200"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -1029,7 +1029,7 @@ export function TeacherDashboardClient({
                       </div>
                       <Link
                         href={`/projects/${item.projectId}?tab=contributions`}
-                        className="px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-[#0f766e] text-xs font-medium shrink-0"
+                        className="px-3 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 text-xs font-medium shrink-0 cursor-pointer"
                       >
                         Inspect →
                       </Link>

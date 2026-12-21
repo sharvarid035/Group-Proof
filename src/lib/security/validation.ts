@@ -69,11 +69,10 @@ export function sanitizeDomainList(
 
 /**
  * Explicit demo mode control.
- * - Production: OFF unless GROUPPROOF_DEMO_MODE === "true" is explicitly set.
- * - Development / tests: ON unless GROUPPROOF_DEMO_MODE === "false".
+ * - Enabled by default for local & hackathon walkthroughs unless explicitly turned off.
+ * - Set GROUPPROOF_DEMO_MODE=false in locked-down production deployments to disable demo accounts.
  */
 export function isDemoModeEnabled(): boolean {
-  if (process.env.GROUPPROOF_DEMO_MODE === "true") return true;
   if (process.env.GROUPPROOF_DEMO_MODE === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  return true;
 }

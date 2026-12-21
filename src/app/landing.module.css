@@ -43,27 +43,28 @@
   background: var(--paper);
 }
 
-.page footer {
+.footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 0;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 24px 0 88px;
   border-top: 1px solid var(--border);
 }
 
-.page nav {
+.footerBrand {
   display: flex;
   align-items: center;
-  gap: 28px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.page nav a:hover,
-.sign:hover,
-.footerCta:hover {
-  color: var(--accent);
+.footerTagline {
+  font-size: 12.5px;
+  color: var(--muted);
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
 }
 
 .actions {
@@ -74,9 +75,23 @@
 }
 
 .sign {
-  padding: 7px 10px;
+  padding: 7px 12px;
+  border-radius: 6px;
   font-weight: 500;
   color: var(--muted);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.sign:hover {
+  color: var(--ink);
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--wash);
+}
+
+.sign:active {
+  transform: scale(0.98);
 }
 
 .primary,
@@ -89,8 +104,9 @@
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: all 0.2s ease;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .primary {
@@ -103,6 +119,13 @@
 .primary:hover {
   background: #0b5d56;
   border-color: #0b5d56;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+}
+
+.primary:active,
+.secondary:active,
+.filters button:active {
+  transform: scale(0.98);
 }
 
 .secondary {
@@ -114,16 +137,8 @@
 
 .secondary:hover {
   background: var(--wash);
-}
-
-.menu {
-  display: none;
-  padding: 6px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--ink);
-  cursor: pointer;
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 4px 12px rgba(16, 36, 32, 0.06);
 }
 
 .page :focus-visible {
@@ -144,12 +159,23 @@
   border-radius: 8px;
   background: var(--card);
   overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.heroVisual:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 10px 28px rgba(16, 36, 32, 0.08);
 }
 
 .heroVisual img {
   width: 100%;
   height: auto;
   display: block;
+  transition: transform 0.35s ease;
+}
+
+.heroVisual:hover img {
+  transform: scale(1.015);
 }
 
 .kicker {
@@ -241,6 +267,13 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--card);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.steps article:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 8px 20px rgba(16, 36, 32, 0.06);
+  transform: translateY(-2px);
 }
 
 .stepIcon {
@@ -289,11 +322,11 @@
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--ink);
-  cursor: pointer;
 }
 
 .filters button:hover {
   background: var(--wash);
+  border-color: rgba(37, 99, 235, 0.45);
 }
 
 .filters button[aria-pressed="true"] {
@@ -307,6 +340,12 @@
   border: 1px solid var(--border);
   padding: 26px;
   border-radius: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.record:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 8px 24px rgba(16, 36, 32, 0.06);
 }
 
 .recordTop {
@@ -408,6 +447,11 @@
 
 .page details {
   border-bottom: 1px solid var(--border);
+  transition: background-color 0.2s ease;
+}
+
+.page details:hover {
+  background-color: rgba(15, 118, 110, 0.02);
 }
 
 .page summary {
@@ -417,9 +461,14 @@
   gap: 12px;
   font-weight: 600;
   font-size: 15px;
-  padding: 16px 0;
+  padding: 16px 6px;
   cursor: pointer;
   list-style: none;
+  transition: color 0.15s ease;
+}
+
+.page summary:hover {
+  color: var(--accent);
 }
 
 .page summary::-webkit-details-marker {
@@ -429,7 +478,7 @@
 .page summary svg {
   color: var(--accent);
   flex: none;
-  transition: transform 0.15s;
+  transition: transform 0.2s ease;
 }
 
 .page details[open] summary svg {
@@ -438,7 +487,7 @@
 
 .page details p {
   font-size: 14px;
-  padding-bottom: 16px;
+  padding: 0 6px 16px;
 }
 
 .footerCta {
@@ -447,31 +496,24 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.footerCta:hover {
+  color: var(--accent);
+  border-color: rgba(37, 99, 235, 0.35);
+  background: var(--wash);
+}
+
+.footerCta:active {
+  transform: scale(0.98);
 }
 
 @media (max-width: 860px) {
-  .page nav {
-    display: none;
-  }
-
-  .page nav.open {
-    display: grid;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    gap: 12px;
-    padding: 16px;
-    background: var(--card);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .menu {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   .hero,
   .demo,
   .steps {
@@ -490,6 +532,11 @@
   .buttons {
     justify-content: center;
   }
+
+  .footerTagline {
+    border-left: none;
+    padding-left: 0;
+  }
 }
 
 @media (max-width: 520px) {
@@ -501,7 +548,9 @@
 @media (prefers-reduced-motion: reduce) {
   .page a,
   .page button,
-  .page summary svg {
+  .page summary svg,
+  .steps article,
+  .heroVisual img {
     transition: none;
   }
 }

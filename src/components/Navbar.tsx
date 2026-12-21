@@ -44,7 +44,7 @@ export function Navbar({ user }: NavbarProps) {
             >
               <Link
                 href={dashboardHref}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-transparent hover:border-[#d5dcd8] dark:hover:border-[#253330] text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-transparent hover:border-blue-600/40 dark:hover:border-blue-400/40 hover:bg-[#eff2f0]/70 dark:hover:bg-[#192422]/70 text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] font-medium active:scale-[0.98] transition-all duration-200 cursor-pointer"
               >
                 <LayoutDashboard className="w-3.5 h-3.5 text-[#0f766e] dark:text-teal-400" />
                 <span>Dashboard</span>
@@ -57,13 +57,13 @@ export function Navbar({ user }: NavbarProps) {
             >
               <Link
                 href="/login"
-                className="px-2.5 py-1.5 rounded-md text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1]"
+                className="px-2.5 py-1.5 rounded-md text-[#4b5f5a] dark:text-[#98aca7] hover:text-[#102420] dark:hover:text-[#eef3f1] hover:bg-[#eff2f0]/60 dark:hover:bg-[#192422]/60 active:scale-[0.98] transition-all duration-200 cursor-pointer"
               >
                 Sign in
               </Link>
               <Link
                 href="/register"
-                className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] text-[#102420] dark:text-[#eef3f1] hover:bg-[#eff2f0] dark:hover:bg-[#192422]"
+                className="px-2.5 py-1.5 rounded-md border border-[#d5dcd8] dark:border-[#253330] text-[#102420] dark:text-[#eef3f1] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 cursor-pointer"
               >
                 Register
               </Link>
@@ -94,7 +94,7 @@ export function Navbar({ user }: NavbarProps) {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-700 dark:hover:text-rose-300 active:scale-[0.98] transition-all duration-200 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Sign out</span>

@@ -106,7 +106,7 @@ export function StudentHubClient({
           <button
             type="button"
             onClick={() => setWizardOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-md active:scale-[0.98] transition-all duration-200 cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
           >
             <FolderPlus className="w-4 h-4" />
             <span>Create New Project</span>
@@ -114,7 +114,7 @@ export function StudentHubClient({
         </div>
 
         {/* Join via Invite Code */}
-        <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4">
+        <section className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-4 hover:border-blue-600/40 dark:hover:border-blue-400/40 transition-all duration-200">
           <form
             onSubmit={handleJoin}
             className="flex flex-col sm:flex-row sm:items-center gap-3"
@@ -138,7 +138,7 @@ export function StudentHubClient({
             <button
               type="submit"
               disabled={joining}
-              className="px-4 py-1.5 text-xs font-semibold rounded-md border border-[#0f766e] text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white transition-colors cursor-pointer"
+              className="px-4 py-1.5 text-xs font-semibold rounded-md border border-[#0f766e] text-[#0f766e] dark:text-teal-300 hover:bg-[#0f766e] hover:text-white hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0f766e]"
             >
               {joining ? "Joining..." : "Join Team"}
             </button>
@@ -176,7 +176,7 @@ export function StudentHubClient({
               {projects.map((proj) => (
                 <div
                   key={proj.id}
-                  className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 flex flex-col justify-between gap-4"
+                  className="rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-white dark:bg-[#121a18] p-5 flex flex-col justify-between gap-4 hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:shadow-md hover:bg-[#fcfdfd] dark:hover:bg-[#16211f] transition-all duration-200"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-3">
@@ -237,7 +237,7 @@ export function StudentHubClient({
 
                     <Link
                       href={`/projects/${proj.id}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f766e] text-white hover:bg-[#0b5d56] hover:shadow-sm active:scale-[0.98] transition-all duration-200 cursor-pointer"
                     >
                       <span>Open Workspace</span>
                       <ArrowRight className="w-3.5 h-3.5" />

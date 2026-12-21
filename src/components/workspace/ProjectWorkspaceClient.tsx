@@ -271,7 +271,7 @@ export function ProjectWorkspaceClient({
               <button
                 type="button"
                 onClick={() => copyCode(project.studentInviteCode)}
-                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] cursor-pointer"
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-md border border-[#d5dcd8] dark:border-[#253330] bg-[#f6f7f5] dark:bg-[#0b100f] hover:border-blue-600/50 dark:hover:border-blue-400/50 hover:bg-[#eff2f0] dark:hover:bg-[#192422] active:scale-[0.98] transition-all duration-200 cursor-pointer"
                 title="Copy Student Invite Code"
               >
                 <span className="text-[#4b5f5a] dark:text-[#98aca7]">Student:</span>
@@ -289,7 +289,7 @@ export function ProjectWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => copyCode(project.teacherShareCode!)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-md border border-[#0f766e]/40 bg-[#0f766e]/5 hover:border-[#0f766e] hover:bg-[#0f766e]/10 active:scale-[0.98] transition-all duration-200 cursor-pointer"
                   title="Copy Teacher Share Code"
                 >
                   <span className="text-[#0f766e] dark:text-teal-400">Faculty:</span>
@@ -321,9 +321,9 @@ export function ProjectWorkspaceClient({
                   role="tab"
                   aria-selected={active}
                   onClick={() => switchTab(id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
                     active
-                      ? "bg-[#0f766e] text-white"
+                      ? "bg-[#0f766e] text-white shadow-xs"
                       : "text-[#4b5f5a] dark:text-[#98aca7] hover:bg-[#eff2f0] dark:hover:bg-[#192422] hover:text-[#102420] dark:hover:text-[#eef3f1]"
                   }`}
                 >
