@@ -29,6 +29,7 @@ import type {
 } from "@/types/domain";
 import { Navbar } from "./Navbar";
 import { InternalBackdrop } from "./InternalBackdrop";
+import { GuidedTour, type GuidedTourStep } from "./GuidedTour";
 
 export interface TeacherRecentActivityItem {
   id: string;
@@ -102,6 +103,65 @@ const NAV_ITEMS: {
   { id: "health", label: "Team Health", icon: HeartPulse },
   { id: "assessment", label: "Assessment", icon: ClipboardCheck },
   { id: "settings", label: "Settings", icon: Settings },
+];
+
+const FACULTY_TOUR_STEPS: readonly GuidedTourStep[] = [
+  {
+    id: "overview",
+    targetId: "tour-faculty-overview",
+    title: "Overview",
+    description:
+      "Monitor class-scoped project totals, active students, pending peer reviews, and Red Zone imbalance alerts at a glance.",
+  },
+  {
+    id: "classes",
+    targetId: "tour-faculty-classes",
+    title: "Classes",
+    description:
+      "Create and filter academic cohorts by department, semester, division, batch, and course without duplicating student rows.",
+  },
+  {
+    id: "projects",
+    targetId: "tour-faculty-projects",
+    title: "Projects",
+    description:
+      "Search student teams, filter by health or attention signals, or link new teams via their TCH- faculty share code.",
+  },
+  {
+    id: "evidence",
+    targetId: "tour-faculty-evidence",
+    title: "Evidence Review",
+    description:
+      "Review peer-flagged entries (including confidential notes) and unconfirmed submissions before inspecting them in context.",
+  },
+  {
+    id: "viva",
+    targetId: "tour-faculty-viva",
+    title: "AI Viva",
+    description:
+      "Open any project workspace to generate evidence-grounded faculty audit prompts on demand—zero AI calls happen automatically here.",
+  },
+  {
+    id: "health",
+    targetId: "tour-faculty-health",
+    title: "Team Health",
+    description:
+      "Inspect workload overload (>60%), 2-week inactivity, and drop-off alerts across teams as discussion aids.",
+  },
+  {
+    id: "assessment",
+    targetId: "tour-faculty-assessment",
+    title: "Assessment",
+    description:
+      "Jump directly to any team's verified proofs, domain breakdown, and Project DNA to guide external grading decisions.",
+  },
+  {
+    id: "settings",
+    targetId: "tour-faculty-settings",
+    title: "Settings",
+    description:
+      "View your faculty identity, enrolled credential status, and role permissions.",
+  },
 ];
 
 interface TeacherDashboardClientProps {
@@ -384,10 +444,13 @@ export function TeacherDashboardClient({
           >
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
               const active = section === id;
+              const tourStep = FACULTY_TOUR_STEPS.find((s) => s.id === id);
               return (
                 <button
                   key={id}
                   type="button"
+                  data-tour-id={`tour-faculty-${id}`}
+                  title={tourStep?.description}
                   onClick={() => setSection(id)}
                   className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
                     active
@@ -1144,6 +1207,13 @@ export function TeacherDashboardClient({
           )}
         </main>
       </div>
+
+      <GuidedTour
+        title="Faculty Workspace Tour"
+        storageKey="groupproof_faculty_workspace_tour_seen_v1"
+        steps={FACULTY_TOUR_STEPS}
+        preferredPlacement="right"
+      />
     </div>
   );
 }

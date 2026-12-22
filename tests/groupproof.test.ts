@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { after, beforeEach, describe, it } from "node:test";
 import { resetDatabaseForTests } from "../src/lib/db/sqlite";
 import { repository } from "../src/lib/db/repository";
@@ -392,5 +394,62 @@ describe("GroupProof core domain, persistence, and role separation", () => {
 
     const downstream = getRelatedLineageIds("dna_research_bee", dna.edges, "downstream");
     assert.ok(downstream.nodeIds.has("dna_outcome_demo"));
+  });
+
+  it("scopes GuidedTour to Student Workspace tabs and Faculty sidebar without landing-page tour clutter", () => {
+    const landingSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/app/Landing.tsx"),
+      "utf8"
+    );
+    assert.ok(!landingSrc.includes("FirstVisitTour"));
+    assert.ok(!landingSrc.includes("GuidedTour"));
+    assert.ok(!landingSrc.includes("Take Quick Tour"));
+
+    const tourSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/components/GuidedTour.tsx"),
+      "utf8"
+    );
+    assert.ok(tourSrc.includes("fixed bottom-5 right-5 z-40"));
+    assert.ok(tourSrc.includes("Skip"));
+    assert.ok(tourSrc.includes("Back"));
+    assert.ok(tourSrc.includes("Next"));
+    assert.ok(tourSrc.includes("Finish"));
+    assert.ok(!tourSrc.includes("switchTab"));
+    assert.ok(!tourSrc.includes("setSection"));
+
+    const workspaceSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/components/workspace/ProjectWorkspaceClient.tsx"),
+      "utf8"
+    );
+    assert.ok(workspaceSrc.includes("GuidedTour"));
+    for (const tabTarget of [
+      "tour-ws-overview",
+      "tour-ws-log",
+      "tour-ws-feed",
+      "tour-ws-dna",
+      "tour-ws-viva",
+      "tour-ws-team",
+    ]) {
+      assert.ok(workspaceSrc.includes(tabTarget), `Missing ${tabTarget}`);
+    }
+
+    const teacherSrc = fs.readFileSync(
+      path.join(process.cwd(), "src/components/TeacherDashboardClient.tsx"),
+      "utf8"
+    );
+    assert.ok(teacherSrc.includes("GuidedTour"));
+    assert.ok(!teacherSrc.includes("tour-faculty-dna"));
+    for (const navTarget of [
+      "tour-faculty-overview",
+      "tour-faculty-classes",
+      "tour-faculty-projects",
+      "tour-faculty-evidence",
+      "tour-faculty-viva",
+      "tour-faculty-health",
+      "tour-faculty-assessment",
+      "tour-faculty-settings",
+    ]) {
+      assert.ok(teacherSrc.includes(navTarget), `Missing ${navTarget}`);
+    }
   });
 });
