@@ -1,6 +1,10 @@
 export type EvidenceType =
   | "github_pr"
+  | "github_commit"
   | "document_slide"
+  | "doc_citation"
+  | "design_link"
+  | "hardware_observation"
   | "bug_report"
   | "video_demo"
   | "offline_research"
@@ -24,11 +28,35 @@ export const EVIDENCE_TYPE_META: Record<
     isInvisibleWork: false,
     description: "Code commit, pull request, or repository branch link",
   },
+  github_commit: {
+    label: "GitHub Repository / Commit",
+    shortLabel: "GitHub",
+    isInvisibleWork: false,
+    description: "Source repository, commit history, or pipeline codebase link",
+  },
   document_slide: {
     label: "Document / Slide Deck",
     shortLabel: "Doc / Slides",
     isInvisibleWork: false,
     description: "Design spec, report, literature review, or presentation deck",
+  },
+  doc_citation: {
+    label: "Word Document / Citation (.DOCX)",
+    shortLabel: ".DOCX",
+    isInvisibleWork: false,
+    description: "Downloadable Word report, policy brief, or research notes",
+  },
+  design_link: {
+    label: "Design Deck & Wireframes",
+    shortLabel: "Canva",
+    isInvisibleWork: false,
+    description: "Visual architecture deck, UI wireframes, or design board link",
+  },
+  hardware_observation: {
+    label: "Hardware / IoT Observation",
+    shortLabel: "Hardware / IoT",
+    isInvisibleWork: false,
+    description: "Breadboard wiring photo, bench test log, or sensor observation",
   },
   bug_report: {
     label: "Bug Report / Test Case",

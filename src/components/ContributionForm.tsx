@@ -8,7 +8,7 @@ import {
   type EvidenceType,
   type ProjectMember,
 } from "@/types/domain";
-import { isSafeHttpUrl } from "@/lib/security/validation";
+import { isSafeEvidenceReference } from "@/lib/security/validation";
 
 interface ContributionFormProps {
   projectId: string;
@@ -20,7 +20,11 @@ interface ContributionFormProps {
 
 const DELIVERABLE_TYPES: EvidenceType[] = [
   "github_pr",
+  "github_commit",
   "document_slide",
+  "doc_citation",
+  "design_link",
+  "hardware_observation",
   "bug_report",
   "video_demo",
 ];
@@ -110,8 +114,8 @@ export function ContributionForm({
     setSuccess(null);
 
     const trimmedUrl = evidenceUrl.trim();
-    if (trimmedUrl && !isSafeHttpUrl(trimmedUrl)) {
-      setError("Evidence URL must start with https:// or http://.");
+    if (trimmedUrl && !isSafeEvidenceReference(trimmedUrl)) {
+      setError("Evidence URL must start with https://, http://, or /proof/.");
       return;
     }
 
@@ -297,15 +301,15 @@ export function ContributionForm({
           htmlFor="contrib-url"
           className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
         >
-          Optional Evidence URL (https:// or http://)
+          Optional Evidence URL or Local Proof Path
         </label>
         <input
           id="contrib-url"
-          type="url"
+          type="text"
           maxLength={2048}
           value={evidenceUrl}
           onChange={(e) => setEvidenceUrl(e.target.value)}
-          placeholder="https://github.com/..."
+          placeholder="https://github.com/... or /proof/..."
           className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition-all"
         />
       </div>

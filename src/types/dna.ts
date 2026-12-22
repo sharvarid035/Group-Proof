@@ -1,6 +1,6 @@
 /**
- * Shared contracts for Developer 2 — Project DNA.
- * No UI or persistence implementation belongs in this foundation phase.
+ * Shared contracts and interactive Project DNA graph types.
+ * Preserves existing Developer 2 foundation types alongside rich dependency provenance.
  */
 
 export type TaskStatus = "todo" | "in_progress" | "blocked" | "completed";
@@ -34,7 +34,77 @@ export type DependencyEdgeType =
   | "blocks"
   | "informs"
   | "validates"
-  | "derived_from";
+  | "derived_from"
+  | "informed"
+  | "enabled"
+  | "tested"
+  | "identified"
+  | "resolved"
+  | "validated"
+  | "co_created"
+  | "replaced"
+  | "influenced_decision";
+
+export type DnaNodeCategory =
+  | "contribution"
+  | "research"
+  | "task"
+  | "experiment"
+  | "defect"
+  | "implementation"
+  | "test"
+  | "documentation"
+  | "milestone"
+  | "outcome";
+
+export type DnaEdgeStatus = "confirmed" | "proposed";
+
+export interface DnaSupportingEvidence {
+  id?: string;
+  title: string;
+  url: string | null;
+  typeLabel: string;
+  isDemoArtifact?: boolean;
+}
+
+export interface DnaEdgeProvenance {
+  id: string;
+  sourceNodeId: string;
+  targetNodeId: string;
+  relationType: DependencyEdgeType;
+  creator: string;
+  explanation: string;
+  supportingEvidence: string;
+  supportingUrl?: string | null;
+  status: DnaEdgeStatus;
+  createdAt: string;
+}
+
+export interface DnaRichNode {
+  id: string;
+  category: DnaNodeCategory;
+  title: string;
+  contributor: string;
+  contributorId?: string;
+  relatedContributors: string[];
+  domain: string;
+  milestoneId: string;
+  milestoneTitle: string;
+  linkedTask?: string;
+  originalSource: string;
+  description: string;
+  verificationStatus: "verified" | "open" | "flagged" | "proposed";
+  supportingEvidence: DnaSupportingEvidence[];
+  createdAt: string;
+}
+
+export interface DnaRichGraph {
+  projectId: string;
+  projectName: string;
+  nodes: DnaRichNode[];
+  edges: DnaEdgeProvenance[];
+  milestones: { id: string; title: string }[];
+}
 
 export interface DependencyEdge {
   id: string;

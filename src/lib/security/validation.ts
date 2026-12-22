@@ -1,3 +1,5 @@
+import { EVIDENCE_TYPE_META, type EvidenceType } from "@/types/contributions";
+
 export function isSafeHttpUrl(raw: string): boolean {
   try {
     const parsed = new URL(raw);
@@ -5,6 +7,33 @@ export function isSafeHttpUrl(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Validates clean, relative local proof asset paths under `/proof/...` or `/proof/...`.
+ * Blocks traversal (`..`), backslashes, double slashes, and unexpected protocols.
+ */
+export function isSafeLocalProofPath(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/proof/") && !trimmed.startsWith("/proof/")) {
+    return false;
+  }
+  if (
+    trimmed.includes("..") ||
+    trimmed.includes("\\") ||
+    trimmed.includes("//")
+  ) {
+    return false;
+  }
+  return /^\/proofs?\/[a-zA-Z0-9._-]+$/.test(trimmed);
+}
+
+export function isSafeEvidenceReference(raw: string): boolean {
+  return isSafeHttpUrl(raw) || isSafeLocalProofPath(raw);
+}
+
+export function isValidEvidenceType(value: unknown): value is EvidenceType {
+  return typeof value === "string" && value in EVIDENCE_TYPE_META;
 }
 
 export function sanitizeEvidenceUrl(
@@ -21,11 +50,11 @@ export function sanitizeEvidenceUrl(
       error: "Evidence URL must be 2048 characters or fewer.",
     };
   }
-  if (!isSafeHttpUrl(trimmed)) {
+  if (!isSafeEvidenceReference(trimmed)) {
     return {
       valid: false,
       value: null,
-      error: "Evidence URL must start with https:// or http://.",
+      error: "Evidence URL must start with https://, http://, or /proof/.",
     };
   }
   return { valid: true, value: trimmed };

@@ -15,7 +15,7 @@ import type {
   TeacherVivaResponse,
   UserRole,
 } from "@/types/domain";
-import { isSafeHttpUrl } from "@/lib/security/validation";
+import { isSafeEvidenceReference } from "@/lib/security/validation";
 
 interface VivaPanelProps {
   projectId: string;
@@ -77,7 +77,7 @@ export function VivaPanel({
       <div className="flex flex-wrap items-center gap-2 pt-1.5">
         {matched.map((item) => {
           const safeUrl =
-            item.evidenceUrl && isSafeHttpUrl(item.evidenceUrl)
+            item.evidenceUrl && isSafeEvidenceReference(item.evidenceUrl)
               ? item.evidenceUrl
               : null;
           return safeUrl ? (

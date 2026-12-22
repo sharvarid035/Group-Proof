@@ -17,7 +17,7 @@ import {
   type Contribution,
   type ProjectMember,
 } from "@/types/domain";
-import { isSafeHttpUrl } from "@/lib/security/validation";
+import { isSafeEvidenceReference } from "@/lib/security/validation";
 
 interface ContributionBreakdownChartProps {
   domains: string[];
@@ -494,7 +494,7 @@ export function ContributionBreakdownChart({
               ).length;
               const isCoContrib = item.authorId !== provenance.userId;
               const safeUrl =
-                item.evidenceUrl && isSafeHttpUrl(item.evidenceUrl)
+                item.evidenceUrl && isSafeEvidenceReference(item.evidenceUrl)
                   ? item.evidenceUrl
                   : null;
 

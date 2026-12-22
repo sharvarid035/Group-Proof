@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireProjectMember } from "@/lib/auth/session";
 import { repository } from "@/lib/db/repository";
 import { classifyContribution } from "@/lib/ai/gemini";
-import { EVIDENCE_TYPE_META, type EvidenceType } from "@/types/domain";
-import { clampText, sanitizeEvidenceUrl } from "@/lib/security/validation";
+import { type EvidenceType } from "@/types/domain";
+import {
+  clampText,
+  isValidEvidenceType,
+  sanitizeEvidenceUrl,
+} from "@/lib/security/validation";
 
 export async function POST(
   req: NextRequest,
@@ -50,7 +54,7 @@ export async function POST(
       { status: 400 }
     );
   }
-  if (!(evidenceType in EVIDENCE_TYPE_META)) {
+  if (!isValidEvidenceType(evidenceType)) {
     return NextResponse.json(
       { error: "Invalid evidence type." },
       { status: 400 }

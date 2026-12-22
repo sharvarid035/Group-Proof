@@ -10,6 +10,7 @@ import {
   Copy,
   FileText,
   Flag,
+  GitFork,
   Info,
   KeyRound,
   Layers,
@@ -40,9 +41,56 @@ import { ContributionBreakdownChart } from "@/components/contributions/Contribut
 import { ConsistencyTimeline } from "@/components/ConsistencyTimeline";
 import { ContributionForm } from "@/components/ContributionForm";
 import { ActivityFeed } from "@/components/ActivityFeed";
+import { ProjectDnaPanel } from "@/components/dna/ProjectDnaPanel";
 import { VivaPanel } from "@/components/VivaPanel";
+import { GuidedTour, type GuidedTourStep } from "@/components/GuidedTour";
 
-export type WorkspaceTab = "overview" | "log" | "feed" | "viva" | "team";
+export type WorkspaceTab = "overview" | "log" | "feed" | "dna" | "viva" | "team";
+
+const STUDENT_WORKSPACE_TOUR_STEPS: readonly GuidedTourStep[] = [
+  {
+    id: "overview",
+    targetId: "tour-ws-overview",
+    title: "Overview",
+    description:
+      "Track team contribution proportions by domain, weekly consistency cadence, and automated Red Zone balance alerts.",
+  },
+  {
+    id: "log",
+    targetId: "tour-ws-log",
+    title: "Log Evidence",
+    description:
+      "Record code commits, /proof/ artifacts, docs, or invisible work (debugging, mentoring, failed trials) with teammate shout-outs.",
+  },
+  {
+    id: "feed",
+    targetId: "tour-ws-feed",
+    title: "Project Evidence Feed",
+    description:
+      "Browse, search, and verify team proofs—inspect inline hardware photos and .DOCX excerpts, open Proof Inspector, or confirm peer logs.",
+  },
+  {
+    id: "dna",
+    targetId: "tour-ws-dna",
+    title: "Project DNA",
+    description:
+      "Explore how research, code, defects, hardware tests, and Canva slides connect upstream and downstream across the team.",
+  },
+  {
+    id: "viva",
+    targetId: "tour-ws-viva",
+    title: "AI Viva",
+    description:
+      "Generate private practice questions grounded strictly in your own logged work—without ever exposing faculty audit questions.",
+  },
+  {
+    id: "team",
+    targetId: "tour-ws-team",
+    title: "Team & Settings",
+    description:
+      "Manage your assigned project domains, inspect team members and mentors, and rotate or revoke invite codes.",
+  },
+];
 
 const WORKSPACE_TABS: {
   id: WorkspaceTab;
@@ -52,6 +100,7 @@ const WORKSPACE_TABS: {
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "log", label: "Log Evidence", icon: PlusCircle },
   { id: "feed", label: "Project Evidence Feed", icon: FileText },
+  { id: "dna", label: "Project DNA", icon: GitFork },
   { id: "viva", label: "AI Viva", icon: MessageSquareMore },
   { id: "team", label: "Team & Settings", icon: Users },
 ];
@@ -317,12 +366,15 @@ export function ProjectWorkspaceClient({
         >
           {WORKSPACE_TABS.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
+            const tourStep = STUDENT_WORKSPACE_TOUR_STEPS.find((s) => s.id === id);
             return (
               <button
                 key={id}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                data-tour-id={`tour-ws-${id}`}
+                title={tourStep?.description}
                 onClick={() => switchTab(id)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap active:scale-[0.98] transition-all duration-200 cursor-pointer ${
                   active
@@ -486,7 +538,17 @@ export function ProjectWorkspaceClient({
           />
         )}
 
-        {/* TAB 4: AI VIVA */}
+        {/* TAB 4: PROJECT DNA */}
+        {activeTab === "dna" && (
+          <ProjectDnaPanel
+            project={project}
+            members={members}
+            contributions={contributions}
+            currentUserName={user.name}
+          />
+        )}
+
+        {/* TAB 5: AI VIVA */}
         {activeTab === "viva" && (
           <VivaPanel
             projectId={project.id}
@@ -706,6 +768,15 @@ export function ProjectWorkspaceClient({
           </div>
         )}
       </main>
+
+      {user.role === "student" && (
+        <GuidedTour
+          title="Student Workspace Tour"
+          storageKey="groupproof_student_workspace_tour_seen_v1"
+          steps={STUDENT_WORKSPACE_TOUR_STEPS}
+          preferredPlacement="below"
+        />
+      )}
     </div>
   );
 }

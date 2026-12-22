@@ -6,13 +6,17 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  FolderKanban,
   FolderPlus,
+  GitFork,
   GraduationCap,
   KeyRound,
   Layers,
   Users,
 } from "lucide-react";
 import type {
+  Contribution,
+  ProjectMember,
   ProjectMemberRole,
   RedZoneAlert,
   SafeProjectPayload,
@@ -21,6 +25,7 @@ import type {
 import { Navbar } from "./Navbar";
 import { CreateProjectWizard } from "./CreateProjectWizard";
 import { InternalBackdrop } from "./InternalBackdrop";
+import { ProjectDnaPanel } from "./dna/ProjectDnaPanel";
 
 export type ProjectSummary = SafeProjectPayload & {
   memberCount: number;
@@ -28,6 +33,8 @@ export type ProjectSummary = SafeProjectPayload & {
   memberRole?: ProjectMemberRole | null;
   redZoneCount: number;
   redZones: RedZoneAlert[];
+  members?: ProjectMember[];
+  contributions?: Contribution[];
 };
 
 interface StudentHubClientProps {
@@ -41,6 +48,13 @@ export function StudentHubClient({
 }: StudentHubClientProps) {
   const router = useRouter();
   const [projects, setProjects] = useState<ProjectSummary[]>(initialProjects);
+  const [activeTab, setActiveTab] = useState<"projects" | "dna">("projects");
+  const defaultShowcase =
+    initialProjects.find((p) => p.id === "prj_demo_campus_showcase") ??
+    initialProjects[0];
+  const [selectedDnaProjectId, setSelectedDnaProjectId] = useState<string>(
+    defaultShowcase?.id ?? ""
+  );
   const [wizardOpen, setWizardOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [joining, setJoining] = useState(false);
@@ -129,8 +143,100 @@ export function StudentHubClient({
           </svg>
         </section>
 
-        {/* Join via Invite Code */}
-        <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 shadow-sm hover:shadow-md transition-all duration-200">
+        {/* Student Hub Navigation Tabs (matching Teacher Dashboard tabs) */}
+        <div
+          role="tablist"
+          aria-label="Student dashboard sections"
+          className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm shadow-sm"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "projects"}
+            onClick={() => setActiveTab("projects")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 ${
+              activeTab === "projects"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300"
+            }`}
+          >
+            <FolderKanban className="w-3.5 h-3.5" />
+            <span>Projects ({projects.length})</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "dna"}
+            onClick={() => setActiveTab("dna")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-all duration-200 ${
+              activeTab === "dna"
+                ? "bg-teal-600 text-white shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:text-teal-700 dark:hover:text-teal-300"
+            }`}
+          >
+            <GitFork className="w-3.5 h-3.5" />
+            <span>Project DNA</span>
+          </button>
+        </div>
+
+        {activeTab === "dna" ? (
+          <section className="space-y-4">
+            {projects.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                Join or create a project first to explore its Project DNA graph.
+              </div>
+            ) : (
+              <>
+                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      Active Project:
+                    </span>
+                    {projects.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setSelectedDnaProjectId(p.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+                          (selectedDnaProjectId || projects[0]?.id) === p.id
+                            ? "bg-teal-600 text-white border-teal-600"
+                            : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-400/60"
+                        }`}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                  <Link
+                    href={`/projects/${selectedDnaProjectId || projects[0]?.id}?tab=dna`}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-teal-500/40 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-600 hover:text-white text-xs font-semibold transition-colors"
+                  >
+                    <span>Open Full Project View</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+
+                {(() => {
+                  const activeProj =
+                    projects.find((p) => p.id === selectedDnaProjectId) ??
+                    projects[0];
+                  if (!activeProj) return null;
+                  return (
+                    <ProjectDnaPanel
+                      project={activeProj}
+                      members={activeProj.members ?? []}
+                      contributions={activeProj.contributions ?? []}
+                      currentUserName={user.name}
+                    />
+                  );
+                })()}
+              </>
+            )}
+          </section>
+        ) : (
+          <>
+            {/* Join via Invite Code */}
+            <section className="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-teal-400/60 dark:hover:border-teal-500/50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 shadow-sm hover:shadow-md transition-all duration-200">
           <form
             onSubmit={handleJoin}
             className="flex flex-col sm:flex-row sm:items-center gap-3"
@@ -268,6 +374,8 @@ export function StudentHubClient({
             </div>
           )}
         </section>
+          </>
+        )}
       </main>
 
       <CreateProjectWizard
