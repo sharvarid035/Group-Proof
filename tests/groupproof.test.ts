@@ -11,6 +11,11 @@ import { evaluateRedZones } from "../src/lib/domain/redzone";
 import { computeProjectAnalytics } from "../src/lib/domain/analytics";
 import { deriveProofDetails } from "../src/lib/domain/proofMetadata";
 import {
+  buildProjectDnaGraph,
+  computeDnaNodePositions,
+  getRelatedLineageIds,
+} from "../src/lib/domain/projectDna";
+import {
   isValidEvidenceType,
   sanitizeEvidenceUrl,
 } from "../src/lib/security/validation";
@@ -318,5 +323,74 @@ describe("GroupProof core domain, persistence, and role separation", () => {
     assert.ok(
       allTeacherQuestions.includes("Breadboard LED & Sensor Circuit Bench Test")
     );
+  });
+
+  it("builds interactive Project DNA graph on prj_demo_campus_showcase linking all 4 verified artifacts", () => {
+    const legacy = repository.upsertUserSession({
+      name: "Non Demo",
+      email: "nondemo@test.edu",
+      role: "student",
+      isDemo: false,
+    });
+    repository.createProject({
+      name: "Trigger Showcase Provisioning",
+      description: "Ensures ensureDemoAccountsProvisioned creates prj_demo_campus_showcase",
+      teamSize: 2,
+      domains: ["Coding"],
+      createdBy: legacy.id,
+    });
+
+    ensureDemoAccountsProvisioned();
+    const showcase = repository.getProjectById("prj_demo_campus_showcase")!;
+    assert.ok(showcase);
+    const members = repository.listProjectMembers(showcase.id);
+    const contributions = repository.listContributions(showcase.id);
+    assert.equal(contributions.length, 4);
+
+    const dna = buildProjectDnaGraph({
+      project: showcase,
+      members,
+      contributions,
+    });
+
+    const categories = new Set(dna.nodes.map((n) => n.category));
+    for (const expectedCat of [
+      "contribution",
+      "research",
+      "task",
+      "experiment",
+      "defect",
+      "implementation",
+      "test",
+      "documentation",
+      "milestone",
+      "outcome",
+    ]) {
+      assert.ok(
+        categories.has(expectedCat as (typeof dna.nodes)[number]["category"]),
+        `Missing node category ${expectedCat}`
+      );
+    }
+
+    assert.ok(dna.edges.some((e) => e.status === "confirmed"));
+    assert.ok(dna.edges.some((e) => e.status === "proposed"));
+
+    const allUrls = new Set(
+      dna.nodes.flatMap((n) => n.supportingEvidence.map((s) => s.url))
+    );
+    assert.ok(allUrls.has("https://github.com/sharvarid035/DataScience_cybercrime"));
+    assert.ok(allUrls.has("/proof/energy-management-in-india.docx"));
+    assert.ok(allUrls.has("https://canva.link/4jz4v8qbu7xjbdm"));
+    assert.ok(allUrls.has("/proof/iot-hardware-prototype.jpeg"));
+
+    const pos = computeDnaNodePositions(dna.nodes, dna.edges);
+    assert.equal(Object.keys(pos).length, dna.nodes.length);
+
+    const upstream = getRelatedLineageIds("dna_test_bench", dna.edges, "upstream");
+    assert.ok(upstream.nodeIds.has("dna_defect_polarity"));
+    assert.ok(upstream.nodeIds.has("dna_research_bee"));
+
+    const downstream = getRelatedLineageIds("dna_research_bee", dna.edges, "downstream");
+    assert.ok(downstream.nodeIds.has("dna_outcome_demo"));
   });
 });

@@ -36,6 +36,8 @@ export default async function StudentHubPage() {
       memberRole,
       redZoneCount: analytics.redZones.length,
       redZones: analytics.redZones,
+      members,
+      contributions: visibleContributions,
     };
   });
 

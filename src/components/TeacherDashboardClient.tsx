@@ -10,9 +10,7 @@ import {
   ClipboardCheck,
   FileSearch,
   FolderKanban,
-  GitFork,
   HeartPulse,
-  Info,
   KeyRound,
   LayoutDashboard,
   Link2,
@@ -86,7 +84,6 @@ type TeacherNavSection =
   | "classes"
   | "projects"
   | "evidence"
-  | "dna"
   | "viva"
   | "health"
   | "assessment"
@@ -101,7 +98,6 @@ const NAV_ITEMS: {
   { id: "classes", label: "Classes", icon: Building2 },
   { id: "projects", label: "Projects", icon: FolderKanban },
   { id: "evidence", label: "Evidence Review", icon: FileSearch },
-  { id: "dna", label: "Project DNA", icon: GitFork },
   { id: "viva", label: "AI Viva", icon: MessageSquareMore },
   { id: "health", label: "Team Health", icon: HeartPulse },
   { id: "assessment", label: "Assessment", icon: ClipboardCheck },
@@ -329,19 +325,12 @@ export function TeacherDashboardClient({
   const renderProjectSelectorState = (
     title: string,
     description: string,
-    tab: string,
-    plannedNote?: string
+    tab: string
   ) => (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-2.5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm p-5 sm:p-6 space-y-2 shadow-sm">
         <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{title}</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
-        {plannedNote && (
-          <div className="mt-2 p-3 rounded-xl border border-teal-500/25 bg-teal-50/70 dark:bg-teal-950/30 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
-            <Info className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
-            <span>{plannedNote}</span>
-          </div>
-        )}
       </div>
 
       {classScopedProjects.length === 0 ? (
@@ -1013,10 +1002,7 @@ export function TeacherDashboardClient({
                 <h2 className="text-base font-semibold">Pending Evidence Review</h2>
                 <p className="text-xs text-[#4b5f5a] dark:text-[#98aca7]">
                   Entries flagged by peers (including confidential notes) or not
-                  yet confirmed by teammates. Smart Evaluation Queue contract is
-                  defined in{" "}
-                  <code className="font-mono">src/types/productivity.ts</code>{" "}
-                  (assigned to Developer 4).
+                  yet confirmed by teammates.
                 </p>
               </div>
               {scopedPendingReviews.length === 0 ? (
@@ -1066,22 +1052,12 @@ export function TeacherDashboardClient({
             </div>
           )}
 
-          {/* PROJECT DNA TAB */}
-          {section === "dna" &&
-            renderProjectSelectorState(
-              "Project DNA",
-              "Select a project to open its Project DNA workspace tab.",
-              "dna",
-              "Planned module (Developer 2): interactive task/contribution dependency graph and downstream impact analysis."
-            )}
-
           {/* AI VIVA TAB — links to project workspace, never auto-runs AI */}
           {section === "viva" &&
             renderProjectSelectorState(
               "AI Viva (Project-Scoped)",
               "Select a project to open its dedicated AI Viva tab and generate review prompts on demand. No questions are generated on this dashboard.",
-              "viva",
-              "Planned extension (Developer 3): Class-wide personalized viva planning contract defined in src/types/productivity.ts (ClassVivaPlannerContract)."
+              "viva"
             )}
 
           {/* TEAM HEALTH TAB */}
@@ -1135,8 +1111,7 @@ export function TeacherDashboardClient({
             renderProjectSelectorState(
               "Faculty-Controlled Assessment & Reports",
               "Select a project to review underlying evidence before assigning grades externally.",
-              "overview",
-              "Planned contracts (Developer 4, src/types/productivity.ts): Evidence-backed faculty assessment (FacultyAssessmentServiceContract) and class/group/individual PDF reports (ReportGeneratorContract). No fake reports or automatic grades are displayed."
+              "overview"
             )}
 
           {/* SETTINGS TAB */}

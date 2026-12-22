@@ -10,6 +10,7 @@ import {
   Copy,
   FileText,
   Flag,
+  GitFork,
   Info,
   KeyRound,
   Layers,
@@ -40,9 +41,10 @@ import { ContributionBreakdownChart } from "@/components/contributions/Contribut
 import { ConsistencyTimeline } from "@/components/ConsistencyTimeline";
 import { ContributionForm } from "@/components/ContributionForm";
 import { ActivityFeed } from "@/components/ActivityFeed";
+import { ProjectDnaPanel } from "@/components/dna/ProjectDnaPanel";
 import { VivaPanel } from "@/components/VivaPanel";
 
-export type WorkspaceTab = "overview" | "log" | "feed" | "viva" | "team";
+export type WorkspaceTab = "overview" | "log" | "feed" | "dna" | "viva" | "team";
 
 const WORKSPACE_TABS: {
   id: WorkspaceTab;
@@ -52,6 +54,7 @@ const WORKSPACE_TABS: {
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "log", label: "Log Evidence", icon: PlusCircle },
   { id: "feed", label: "Project Evidence Feed", icon: FileText },
+  { id: "dna", label: "Project DNA", icon: GitFork },
   { id: "viva", label: "AI Viva", icon: MessageSquareMore },
   { id: "team", label: "Team & Settings", icon: Users },
 ];
@@ -486,7 +489,17 @@ export function ProjectWorkspaceClient({
           />
         )}
 
-        {/* TAB 4: AI VIVA */}
+        {/* TAB 4: PROJECT DNA */}
+        {activeTab === "dna" && (
+          <ProjectDnaPanel
+            project={project}
+            members={members}
+            contributions={contributions}
+            currentUserName={user.name}
+          />
+        )}
+
+        {/* TAB 5: AI VIVA */}
         {activeTab === "viva" && (
           <VivaPanel
             projectId={project.id}
