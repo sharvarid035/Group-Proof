@@ -140,12 +140,12 @@ export function ensureDemoSeeded(): void {
   const c1 = repository.createContribution({
     projectId,
     authorId: aarav.id,
-    title: "Scaffolded Next.js API & SQLite telemetry store",
+    title: "DataScience_cybercrime Repository & Analysis Pipeline",
     description:
-      "Designed normalized schema for sensor readings, device registries, and alert thresholds with clean repository abstraction.",
+      "Built the data ingestion, cybercrime dataset preprocessing, and analytical model scripts in GitHub repo sharvarid035/DataScience_cybercrime.",
     domain: "Coding",
-    evidenceType: "github_pr",
-    evidenceUrl: "https://github.com/wce-team/energy-monitor/pull/1",
+    evidenceType: "github_commit",
+    evidenceUrl: "https://github.com/sharvarid035/DataScience_cybercrime",
     coContributorIds: [kabir.id],
     createdAt: daysAgoIso(26, 11),
   });
@@ -165,12 +165,12 @@ export function ensureDemoSeeded(): void {
   const c3 = repository.createContribution({
     projectId,
     authorId: riya.id,
-    title: "Literature review on campus microgrid anomaly detection",
+    title: "Energy Management in India — BEE, PAT/CCTS & Grid Notes",
     description:
-      "Synthesized 6 IEEE papers on rolling z-score thresholding vs seasonal baselines for lecture hall HVAC loads.",
+      "Compiled policy & engineering notes covering the Energy Conservation Act (2001), Bureau of Energy Efficiency (BEE, est. March 1, 2002), Standards & Labeling (21 categories: 8 mandatory, 13 voluntary), PAT/CCTS, smart meters, IoT demand-side controls, and renewable integration bottlenecks.",
     domain: "Research",
-    evidenceType: "offline_research",
-    evidenceUrl: "https://docs.google.com/document/d/campus-energy-lit-review",
+    evidenceType: "doc_citation",
+    evidenceUrl: "/proof/energy-management-in-india.docx",
     createdAt: daysAgoIso(23, 16),
   });
 
@@ -189,12 +189,12 @@ export function ensureDemoSeeded(): void {
   const c5 = repository.createContribution({
     projectId,
     authorId: rohan.id,
-    title: "Drafted initial hardware load-test checklist",
+    title: "Breadboard LED & Sensor Circuit Bench Test",
     description:
-      "Outlined multimeter calibration steps and relay cut-off safety checks for the lab prototype.",
+      "Multi-LED breadboard wiring with resistors, capacitor, jumper leads, and 9V battery power supply; verifies signal/status indicator routing before enclosure integration.",
     domain: "Testing",
-    evidenceType: "document_slide",
-    evidenceUrl: "https://docs.google.com/document/d/hw-load-test-draft",
+    evidenceType: "hardware_observation",
+    evidenceUrl: "/proof/iot-hardware-prototype.jpeg",
     createdAt: daysAgoIso(19, 13),
   });
 
@@ -310,12 +310,12 @@ export function ensureDemoSeeded(): void {
   repository.createContribution({
     projectId,
     authorId: aarav.id,
-    title: "Finalized midterm defense slide deck & architecture figures",
+    title: "Project Visual Deck & Wireframes (Canva)",
     description:
-      "Compiled system block diagram, live metrics screenshots, and Q&A appendix slides.",
+      "Compiled the Canva project visual deck, system architecture wireframes, and viva presentation flow.",
     domain: "Presentation",
-    evidenceType: "document_slide",
-    evidenceUrl: "https://docs.google.com/presentation/d/energy-monitor-viva",
+    evidenceType: "design_link",
+    evidenceUrl: "https://canva.link/4jz4v8qbu7xjbdm",
     createdAt: daysAgoIso(1, 21),
   });
 
@@ -401,6 +401,90 @@ export function ensureDemoSeeded(): void {
 
   setAppMeta(DEMO_SEED_MARKER_KEY, new Date().toISOString());
   seededThisProcess = true;
+}
+
+/**
+ * Replaces all evidence records for `prj_demo_campus_showcase` ONLY with the 4
+ * verified proof items, leaving all other projects untouched.
+ */
+export function reseedDemoShowcaseEvidence(
+  showcaseId = "prj_demo_campus_showcase"
+): boolean {
+  const existing = repository.getProjectById(showcaseId);
+  if (!existing) return false;
+
+  const aarav = repository.getUserByEmail("aarav@demo.groupproof.local");
+  const riya = repository.getUserByEmail("riya@demo.groupproof.local");
+  const kabir = repository.getUserByEmail("kabir@demo.groupproof.local");
+  if (!aarav || !riya || !kabir) return false;
+
+  const db = getDatabase();
+  db.exec("BEGIN;");
+  try {
+    db.prepare("DELETE FROM contributions WHERE project_id = ?").run(showcaseId);
+
+    const d1 = repository.createContribution({
+      projectId: showcaseId,
+      authorId: aarav.id,
+      title: "DataScience_cybercrime Repository & Analysis Pipeline",
+      description:
+        "Built data preprocessing and analysis pipelines in GitHub repository sharvarid035/DataScience_cybercrime.",
+      domain: "Coding",
+      evidenceType: "github_commit",
+      evidenceUrl: "https://github.com/sharvarid035/DataScience_cybercrime",
+      coContributorIds: [kabir.id],
+      createdAt: daysAgoIso(14, 11),
+    });
+    const d2 = repository.createContribution({
+      projectId: showcaseId,
+      authorId: riya.id,
+      title: "Energy Management in India — BEE, PAT/CCTS & Grid Notes",
+      description:
+        "Covers the Energy Conservation Act (2001), BEE (est. March 1, 2002), Standards & Labeling (21 categories: 8 mandatory, 13 voluntary), PAT/CCTS, smart meters, IoT controls, and renewable integration bottlenecks.",
+      domain: "Research",
+      evidenceType: "doc_citation",
+      evidenceUrl: "/proof/energy-management-in-india.docx",
+      createdAt: daysAgoIso(10, 15),
+    });
+    repository.createContribution({
+      projectId: showcaseId,
+      authorId: aarav.id,
+      title: "Breadboard LED & Sensor Circuit Bench Test",
+      description:
+        "Multi-LED breadboard wiring with resistors, capacitor, jumper leads, and 9V battery power supply verifying signal/status indicator routing.",
+      domain: "Testing",
+      evidenceType: "hardware_observation",
+      evidenceUrl: "/proof/iot-hardware-prototype.jpeg",
+      createdAt: daysAgoIso(3, 14),
+    });
+    repository.createContribution({
+      projectId: showcaseId,
+      authorId: aarav.id,
+      title: "Project Visual Deck & Wireframes (Canva)",
+      description:
+        "Interactive Canva visual deck, system wireframes, and viva architecture overview.",
+      domain: "Documentation",
+      evidenceType: "design_link",
+      evidenceUrl: "https://canva.link/4jz4v8qbu7xjbdm",
+      createdAt: daysAgoIso(1, 16),
+    });
+
+    repository.upsertPeerConfirmation({
+      contributionId: d1.id,
+      userId: riya.id,
+      status: "confirm",
+    });
+    repository.upsertPeerConfirmation({
+      contributionId: d2.id,
+      userId: aarav.id,
+      status: "confirm",
+    });
+    db.exec("COMMIT;");
+    return true;
+  } catch (err) {
+    db.exec("ROLLBACK;");
+    throw err;
+  }
 }
 
 /**
@@ -495,74 +579,7 @@ export function ensureDemoAccountsProvisioned(): void {
       repository.joinProjectAsStudent(showcaseId, rohan.id, ["Research", "Documentation"]);
       repository.linkProjectToTeacher(showcaseId, prof.id, true, aarav.id);
 
-      // 5 concise contributions: 4 by Aarav (80% -> Red Zone overload), 1 invisible mentoring by Kabir
-      const d1 = repository.createContribution({
-        projectId: showcaseId,
-        authorId: aarav.id,
-        title: "Built REST telemetry ingestion API & SQLite store",
-        description: "Created normalized sensor ingestion routes and alert audit tables.",
-        domain: "Coding",
-        evidenceType: "github_pr",
-        evidenceUrl: "https://github.com/wce-team/energy-monitor/pull/1",
-        coContributorIds: [kabir.id],
-        createdAt: daysAgoIso(14, 11),
-      });
-      const d2 = repository.createContribution({
-        projectId: showcaseId,
-        authorId: riya.id,
-        title: "Literature survey & SRS architecture documentation",
-        description: "Compared anomaly thresholds across 6 papers and authored system ERD.",
-        domain: "Research",
-        evidenceType: "offline_research",
-        evidenceUrl: "https://docs.google.com/document/d/campus-energy-srs",
-        createdAt: daysAgoIso(10, 15),
-      });
-      const d3 = repository.createContribution({
-        projectId: showcaseId,
-        authorId: aarav.id,
-        title: "Debugging Session: Fixed SQLite batch write contention",
-        description: "Enabled WAL mode and grouped sensor writes inside single transactions.",
-        domain: "Testing",
-        evidenceType: "debugging_session",
-        coContributorIds: [kabir.id],
-        createdAt: daysAgoIso(6, 17),
-      });
-      repository.createContribution({
-        projectId: showcaseId,
-        authorId: aarav.id,
-        title: "Implemented classroom spike detector & override UI",
-        description: "Added 15-minute threshold detection and faculty lab override controls.",
-        domain: "Coding",
-        evidenceType: "github_pr",
-        evidenceUrl: "https://github.com/wce-team/energy-monitor/pull/9",
-        createdAt: daysAgoIso(3, 14),
-      });
-      repository.createContribution({
-        projectId: showcaseId,
-        authorId: aarav.id,
-        title: "Added automated API regression tests & defense slides",
-        description: "Verified validation edge cases and prepared architecture walkthrough deck.",
-        domain: "Documentation",
-        evidenceType: "document_slide",
-        evidenceUrl: "https://docs.google.com/presentation/d/energy-monitor-viva",
-        createdAt: daysAgoIso(1, 16),
-      });
-
-      repository.upsertPeerConfirmation({
-        contributionId: d1.id,
-        userId: riya.id,
-        status: "confirm",
-      });
-      repository.upsertPeerConfirmation({
-        contributionId: d2.id,
-        userId: aarav.id,
-        status: "confirm",
-      });
-      repository.upsertPeerConfirmation({
-        contributionId: d3.id,
-        userId: kabir.id,
-        status: "confirm",
-      });
+      reseedDemoShowcaseEvidence(showcaseId);
     }
   }
 }

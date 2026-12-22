@@ -9,6 +9,11 @@ import {
 } from "../src/lib/db/seed";
 import { evaluateRedZones } from "../src/lib/domain/redzone";
 import { computeProjectAnalytics } from "../src/lib/domain/analytics";
+import { deriveProofDetails } from "../src/lib/domain/proofMetadata";
+import {
+  isValidEvidenceType,
+  sanitizeEvidenceUrl,
+} from "../src/lib/security/validation";
 import {
   deterministicClassifyContribution,
   generateStudentPracticeViva,
@@ -249,6 +254,69 @@ describe("GroupProof core domain, persistence, and role separation", () => {
     assert.equal(
       repository.authenticateUserWithPassword("sneha@college.edu", "other-password-2").ok,
       false
+    );
+  });
+
+  it("validates extended artifact types, local /proof/ paths, seeded demo artifacts, and viva references", async () => {
+    for (const t of [
+      "github_commit",
+      "doc_citation",
+      "design_link",
+      "hardware_observation",
+      "github_pr",
+      "document_slide",
+    ]) {
+      assert.equal(isValidEvidenceType(t), true);
+    }
+    assert.equal(
+      sanitizeEvidenceUrl("/proof/energy-management-in-india.docx").valid,
+      true
+    );
+    assert.equal(sanitizeEvidenceUrl("/proof/../secret.txt").valid, false);
+
+    ensureDemoSeeded();
+    const project = repository.getProjectByStudentInviteCode("GP-4829")!;
+    const members = repository.listProjectMembers(project.id);
+    const contributions = repository.listContributions(project.id);
+
+    const byUrl = new Map(contributions.map((c) => [c.evidenceUrl, c]));
+    assert.equal(
+      byUrl.get("https://github.com/sharvarid035/DataScience_cybercrime")?.evidenceType,
+      "github_commit"
+    );
+    assert.equal(
+      byUrl.get("/proof/energy-management-in-india.docx")?.evidenceType,
+      "doc_citation"
+    );
+    assert.equal(
+      byUrl.get("https://canva.link/4jz4v8qbu7xjbdm")?.evidenceType,
+      "design_link"
+    );
+    assert.equal(
+      byUrl.get("/proof/iot-hardware-prototype.jpeg")?.evidenceType,
+      "hardware_observation"
+    );
+
+    const iotProof = deriveProofDetails(
+      byUrl.get("/proof/iot-hardware-prototype.jpeg")!
+    );
+    assert.equal(iotProof.badgeLabel, "Hardware / IoT");
+    assert.equal(iotProof.isDemoArtifact, true);
+    assert.equal(iotProof.previewImageUrl, "/proof/iot-hardware-prototype.jpeg");
+
+    const analytics = computeProjectAnalytics(project, members, contributions);
+    const teacherViva = await generateTeacherAuditViva({
+      project,
+      members,
+      contributions,
+      analytics,
+    });
+    const allTeacherQuestions = teacherViva.studentAssessments
+      .flatMap((sa) => sa.questions.map((q) => q.question))
+      .join(" ");
+    assert.ok(allTeacherQuestions.includes("Energy Management in India"));
+    assert.ok(
+      allTeacherQuestions.includes("Breadboard LED & Sensor Circuit Bench Test")
     );
   });
 });

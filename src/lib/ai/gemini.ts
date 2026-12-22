@@ -132,6 +132,22 @@ export function deterministicClassifyContribution(input: {
     suggestedEvidenceType = "video_demo";
     suggestedDomain = pickDomain(["video", "presentation", "testing"]);
     rationale = "Detected prototype demo or video walkthrough evidence.";
+  } else if (/canva|wireframe|figma|design deck|visual deck/.test(text)) {
+    suggestedEvidenceType = "design_link";
+    suggestedDomain = pickDomain(["presentation", "documentation"]);
+    rationale = "Detected visual deck, wireframes, or Canva design artifact.";
+  } else if (/breadboard|resistor|capacitor|9v|jumper|bench test|hardware|iot|sensor circuit/.test(text)) {
+    suggestedEvidenceType = "hardware_observation";
+    suggestedDomain = pickDomain(["testing", "hardware", "coding"]);
+    rationale = "Detected physical hardware, breadboard, or IoT circuit observation.";
+  } else if (/\.docx|bee|pat\/ccts|ccts|energy conservation act|policy notes|citation/.test(text)) {
+    suggestedEvidenceType = "doc_citation";
+    suggestedDomain = pickDomain(["research", "documentation"]);
+    rationale = "Detected downloadable Word document (.docx) or policy/citation notes.";
+  } else if (/github\.com\/[^/\s]+\/[^/\s]+(?!.*\/pull\/)/.test(text) && !/pull\//.test(text)) {
+    suggestedEvidenceType = "github_commit";
+    suggestedDomain = pickDomain(["coding", "development", "software"]);
+    rationale = "Detected external GitHub source repository or analysis pipeline.";
   } else if (/github\.com|gitlab|pull\/|commit|pr\b|api|endpoint|schema|react|typescript|code/.test(text)) {
     suggestedEvidenceType = "github_pr";
     suggestedDomain = pickDomain(["coding", "development", "software"]);
@@ -321,7 +337,43 @@ Return JSON: { "questions": [ { "question": string, "domain": string, "focusTopi
     const detailSnippet = clampText(c.description, 110);
     const artifactNote = c.evidenceUrl ? ` (linked artifact: ${c.evidenceUrl})` : "";
 
-    if (c.evidenceType === "unsuccessful_experiment") {
+    if (c.evidenceType === "doc_citation") {
+      questions.push({
+        id: `spq_${student.userId}_${idx + 1}`,
+        domain: c.domain,
+        focusTopic: "Document Citation & Synthesis (.DOCX)",
+        linkedContributionIds: [c.id],
+        question: `In your .DOCX artifact "${c.title}" (${detailSnippet}), how did key takeaways (such as BEE Standards & Labeling, PAT/CCTS, or grid constraints) translate into concrete team design or research decisions?`,
+        prepTip: `Open "${c.title}"${artifactNote} and cite specific sections or metrics you synthesized for the team.`,
+      });
+    } else if (c.evidenceType === "hardware_observation") {
+      questions.push({
+        id: `spq_${student.userId}_${idx + 1}`,
+        domain: c.domain,
+        focusTopic: "Hardware / IoT Bench Verification",
+        linkedContributionIds: [c.id],
+        question: `For your Hardware / IoT observation "${c.title}" (${detailSnippet}), walk through how the 9V breadboard test circuit (resistors, capacitor, LED indicator routing) validated signal behavior before enclosure integration.`,
+        prepTip: `Reference your bench test photo in "${c.title}"${artifactNote} and explain voltage/polarity safeguards.`,
+      });
+    } else if (c.evidenceType === "design_link") {
+      questions.push({
+        id: `spq_${student.userId}_${idx + 1}`,
+        domain: c.domain,
+        focusTopic: "Visual Deck & Wireframe Architecture (Canva)",
+        linkedContributionIds: [c.id],
+        question: `In "${c.title}" (${detailSnippet}), how does the Canva visual deck / wireframe structure map directly to your team's implemented workflows and presentation story?`,
+        prepTip: `Walk through specific slides/frames in "${c.title}"${artifactNote} alongside live app screens.`,
+      });
+    } else if (c.evidenceType === "github_commit") {
+      questions.push({
+        id: `spq_${student.userId}_${idx + 1}`,
+        domain: c.domain,
+        focusTopic: "GitHub Repository Architecture",
+        linkedContributionIds: [c.id],
+        question: `Regarding your GitHub repository "${c.title}" (${detailSnippet}), explain the folder/pipeline structure and how modules in that repo support your team's deliverables.`,
+        prepTip: `Open "${c.title}"${artifactNote} and trace a key script or commit you authored.`,
+      });
+    } else if (c.evidenceType === "unsuccessful_experiment") {
       questions.push({
         id: `spq_${student.userId}_${idx + 1}`,
         domain: c.domain,
@@ -615,18 +667,35 @@ Return strict JSON:
       });
     }
 
-    const primary = authored.find((c) => !c.isInvisibleWork) ?? authored[0];
+    const artifactPriority: EvidenceType[] = [
+      "doc_citation",
+      "hardware_observation",
+      "design_link",
+      "github_commit",
+    ];
+    const primary =
+      authored.find((c) => artifactPriority.includes(c.evidenceType)) ??
+      authored.find((c) => !c.isInvisibleWork) ??
+      authored[0];
     if (primary && questions.length < 2) {
+      const typeLabel =
+        EVIDENCE_TYPE_META[primary.evidenceType]?.shortLabel ?? primary.evidenceType;
       questions.push({
         id: `taq_${member.userId}_verify`,
         targetMemberId: member.userId,
         targetMemberName: member.userName,
-        auditFocus: `${primary.domain} Depth Verification`,
+        auditFocus: `${primary.domain} Artifact Audit (${typeLabel})`,
         riskSignal: primary.isInvisibleWork ? "invisible_work" : "verification",
         linkedContributionIds: [primary.id],
-        question: `Ask ${member.userName} to justify one non-trivial decision inside "${primary.title}" and explain what alternative they rejected.`,
+        question: `Reviewing ${member.userName}'s ${typeLabel} artifact "${primary.title}", ask how this exact deliverable maps to their module ownership and justify one key technical or analytical choice inside it.`,
         expectedEvidenceHint:
-          "Authentic contributors can compare alternatives and explain concrete failure modes.",
+          primary.evidenceType === "doc_citation"
+            ? "Expect specific section citations (e.g., BEE/PAT/CCTS notes) inside the .docx proof."
+            : primary.evidenceType === "hardware_observation"
+            ? "Expect clear walkthrough of the 9V breadboard wiring, resistors/capacitor, and LED test signals."
+            : primary.evidenceType === "design_link"
+            ? "Expect direct alignment between Canva wireframes/slides and implemented system features."
+            : "Authentic contributors can inspect the artifact live, compare alternatives, and trace concrete failure modes.",
       });
     }
 
