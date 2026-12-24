@@ -24,6 +24,10 @@ The Next.js prototype exists. Four core tests passed in isolation. End-to-end de
 
 ## Verification log
 
+**24 December 2026 (Pass 18) · branch `sharvari` (ahead 4) · Node v24.12.0** — Removed the bottom footer callout from Dashboard Access:
+- [src/components/DashboardChooserClient.tsx](./src/components/DashboardChooserClient.tsx): Removed the bottom `"Switching between Teacher and Student profiles always revokes any prior session cookie before opening the selected dashboard."` callout box (along with its wrapper container and unused `ShieldCheck` import), keeping `DELETE /api/auth/session` revocation inside `signInWithDemo` and `goToStandardLogin`, all Teacher/Student cards, `public/proof/`, and seeded demo data intact.
+- `npm run lint` → **exit 0**; `npm run typecheck` → **exit 0**; `npm test` → **18/18 passed**.
+
 **22 December 2026 (Pass 17) · branch `sharvari` (ahead 4) · Node v24.12.0** — Moved Guided Tour from the Home / Landing page into Student Workspace tabs & Faculty Workspace sidebar:
 - [src/app/Landing.tsx](./src/app/Landing.tsx) (and removed unused `FirstVisitTour.tsx`): Removed the landing-page tour overlay, `data-tour-id` anchors, and footer `"Take Quick Tour"` launcher so `/` stays clean.
 - [src/components/GuidedTour.tsx](./src/components/GuidedTour.tsx) (new): Reusable non-intrusive spotlight tour with persistent bottom-right launcher (`fixed bottom-5 right-5 z-40`), **Skip** / **Back** / **Next** / **Finish** / `Esc` dismissal, hover-to-preview step switching (`pointerover` on `[data-tour-id]`) without clicking or changing active tabs/routes, and viewport/launcher-safe positioning.
