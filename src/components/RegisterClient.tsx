@@ -226,11 +226,10 @@ export function RegisterClient({
                   setAccountType("student");
                   setFieldErrors((prev) => ({ ...prev, facultyCode: undefined }));
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                  accountType === "student"
-                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                }`}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${accountType === "student"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  }`}
               >
                 <GraduationCap className="w-3.5 h-3.5" />
                 <span>Student</span>
@@ -238,11 +237,10 @@ export function RegisterClient({
               <button
                 type="button"
                 onClick={() => setAccountType("teacher")}
-                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${
-                  accountType === "teacher"
-                    ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                }`}
+                className={`inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 active:scale-[0.98] cursor-pointer ${accountType === "teacher"
+                  ? "bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-600/20"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                  }`}
               >
                 <BookOpenCheck className="w-3.5 h-3.5" />
                 <span>Teacher</span>
@@ -259,11 +257,10 @@ export function RegisterClient({
                   Full Name
                 </label>
                 <div
-                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${
-                    fieldErrors.name
-                      ? "border-rose-500 ring-2 ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
-                  }`}
+                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${fieldErrors.name
+                    ? "border-rose-500 ring-2 ring-rose-500/20"
+                    : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
+                    }`}
                 >
                   <UserIcon className="w-4 h-4 ml-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                   <input
@@ -310,11 +307,10 @@ export function RegisterClient({
                   Email Address
                 </label>
                 <div
-                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${
-                    fieldErrors.email
-                      ? "border-rose-500 ring-2 ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
-                  }`}
+                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${fieldErrors.email
+                    ? "border-rose-500 ring-2 ring-rose-500/20"
+                    : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
+                    }`}
                 >
                   <Mail className="w-4 h-4 ml-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                   <input
@@ -369,11 +365,10 @@ export function RegisterClient({
                   Password
                 </label>
                 <div
-                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${
-                    fieldErrors.password
-                      ? "border-rose-500 ring-2 ring-rose-500/20"
-                      : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
-                  }`}
+                  className={`flex items-center rounded-xl border bg-slate-50/70 dark:bg-slate-950/60 transition-all duration-200 ${fieldErrors.password
+                    ? "border-rose-500 ring-2 ring-rose-500/20"
+                    : "border-slate-200 dark:border-slate-700/80 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600 dark:focus-within:border-teal-500"
+                    }`}
                 >
                   <Lock className="w-4 h-4 ml-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                   <input
@@ -437,11 +432,10 @@ export function RegisterClient({
                     Faculty Provisioning Code / Invite Token
                   </label>
                   <div
-                    className={`flex items-center rounded-lg border bg-white dark:bg-slate-950 transition-all duration-200 ${
-                      fieldErrors.facultyCode
-                        ? "border-rose-500 ring-2 ring-rose-500/20"
-                        : "border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600"
-                    }`}
+                    className={`flex items-center rounded-lg border bg-white dark:bg-slate-950 transition-all duration-200 ${fieldErrors.facultyCode
+                      ? "border-rose-500 ring-2 ring-rose-500/20"
+                      : "border-slate-200 dark:border-slate-700 focus-within:ring-2 focus-within:ring-teal-600/30 focus-within:border-teal-600"
+                      }`}
                   >
                     <KeyRound className="w-4 h-4 ml-3 text-teal-600 dark:text-teal-400 shrink-0" />
                     <input

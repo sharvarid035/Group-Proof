@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { repository } from "@/lib/db/repository";
-import { attachSessionCookie } from "@/lib/auth/session";
+import { attachSessionCookie, revokeCurrentSession } from "@/lib/auth/session";
 import {
   safeSecretEqual,
   validatePasswordStrength,
@@ -125,6 +125,7 @@ export async function POST(req: NextRequest) {
       password,
       role,
     });
+    await revokeCurrentSession();
     const session = repository.createSession(user.id);
     const res = NextResponse.json({ user }, { status: 201 });
     attachSessionCookie(res, session.token);

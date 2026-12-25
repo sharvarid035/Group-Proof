@@ -10,7 +10,6 @@ import {
   KeyRound,
   LayoutDashboard,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import type { User } from "@/types/domain";
 import { Navbar } from "./Navbar";
@@ -302,14 +301,6 @@ export function DashboardChooserClient({
             </div>
           </div>
         </section>
-
-        <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm px-4 py-3 flex items-center gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-          <ShieldCheck className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
-          <span>
-            Switching between Teacher and Student profiles always revokes any
-            prior session cookie before opening the selected dashboard.
-          </span>
-        </div>
       </main>
     </div>
   );
